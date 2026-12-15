@@ -1,0 +1,21 @@
+# Python virtual environments & bytecode
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+
+# Runtime SQLite database & logs
+*.db
+*.sqlite3
+*.log
+
+# Private reference PDFs & mentor emails
+ref/
+
+# OS & IDE files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

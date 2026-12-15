@@ -1,0 +1,5 @@
+paho-mqtt>=2.1.0
+gpiozero>=2.0.1
+lgpio>=0.2.2.0
+bleak>=0.22.0
+bless>=0.2.6

@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UAV Node Onboard HUD</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #020617;
+      color: #f8fafc;
+      margin: 0;
+      padding: 24px;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .header { display: flex; justify-content: space-between; align-items: center; }
+    .role-title { font-size: 1.6rem; font-weight: 700; color: #94a3b8; }
+    .role-id { color: #38bdf8; font-size: 2rem; font-weight: 800; }
+    .switcher a {
+      color: #94a3b8; text-decoration: none; padding: 6px 12px;
+      border: 1px solid #334155; border-radius: 6px; margin-left: 6px; font-size: 0.9rem;
+    }
+    .switcher a.active { background: #2563eb; color: #fff; border-color: #2563eb; }
+
+    .center { text-align: center; }
+    .state-badge {
+      display: inline-block;
+      font-size: 3rem;
+      font-weight: 800;
+      letter-spacing: 2px;
+      padding: 14px 40px;
+      border-radius: 16px;
+      background: #1e293b;
+      margin-bottom: 24px;
+    }
+    .paired-box {
+      font-size: 1.5rem;
+      color: #cbd5e1;
+      background: #0f172a;
+      border: 1px solid #334155;
+      display: inline-block;
+      padding: 10px 26px;
+      border-radius: 10px;
+    }
+    .paired-val { color: #facc15; font-weight: 700; }
+
+    .footer {
+      background: #0f172a;
+      border: 1px solid #1e293b;
+      border-radius: 14px;
+      padding: 18px 24px;
+    }
+    .ep-row { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; }
+    .ep-val { font-size: 2.6rem; font-weight: 800; color: #38bdf8; }
+    .extra-info { font-size: 1.2rem; color: #94a3b8; }
+    .bar-bg { width: 100%; height: 18px; background: #1e293b; border-radius: 999px; overflow: hidden; }
+    .bar-fill { height: 100%; width: 0%; background: #38bdf8; transition: width 0.4s ease, background 0.3s ease; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="role-title">
+      <span id="node-id" class="role-id">C01</span>
+      <span id="node-role"> — 空中充電機 (Charger)</span>
+    </div>
+    <div class="switcher">
+      <a id="btn-c01" href="?node=C01">C01</a>
+      <a id="btn-m01" href="?node=M01">M01</a>
+    </div>
+  </div>
+
+  <div class="center">
+    <div><span id="state" class="state-badge">IDLE</span></div>
+    <div class="paired-box">
+      配對充電對象：<span id="paired" class="paired-val">尚無配對</span>
+    </div>
+  </div>
+
+  <div class="footer">
+    <div class="ep-row">
+      <div>剩餘電量：<span id="ep" class="ep-val">--</span> <span style="font-size:1.2rem;">EP</span></div>
+      <div id="extra" class="extra-info"></div>
+    </div>
+    <div class="bar-bg"><div id="ep-bar" class="bar-fill"></div></div>
+  </div>
+
+  <script>
+    const params = new URLSearchParams(location.search);
+    const nodeId = (params.get('node') || 'C01').toUpperCase();
+    const isCharger = nodeId === 'C01';
+    const maxEp = isCharger ? 500 : 100;
+
+    document.getElementById('node-id').textContent = nodeId;
+    document.getElementById('node-role').textContent = isCharger ? ' — 空中充電機 (Charger)' : ' — 巡檢任務機 (Mission)';
+    document.getElementById(isCharger ? 'btn-c01' : 'btn-m01').classList.add('active');
+
+    const stateColors = {
+      'CHARGING': '#15803d',
+      'ABORTED': '#b91c1c',
+      'MEET UP': '#d97706',
+      'NEED_CHARGE': '#ca8a04',
+      'PATROL': '#1d4ed8',
+      'IDLE': '#334155'
+    };
+
+    function connect() {
+      const ws = new WebSocket(`ws://${location.host}/ws`);
+      ws.onmessage = (e) => {
+        const data = JSON.parse(e.data);
+        const node = (data.nodes || {})[nodeId] || {};
+        const st = node.state || '--';
+        const ep = Number(node.ep ?? 0);
+        const pct = Math.max(0, Math.min(100, (ep / maxEp) * 100));
+
+        const stateEl = document.getElementById('state');
+        stateEl.textContent = st;
+        stateEl.style.background = stateColors[st] || '#1e293b';
+
+        document.getElementById('paired').textContent = node.paired_node || '尚無配對';
+        document.getElementById('ep').textContent = ep.toFixed(1);
+
+        const bar = document.getElementById('ep-bar');
+        bar.style.width = `${pct}%`;
+        bar.style.background = (!isCharger && ep < 40) ? '#ef4444' : (st === 'CHARGING' ? '#22c55e' : '#38bdf8');
+
+        if (isCharger) {
+          const bleText = node.ble_verified ? 'BLE 已驗證' : 'BLE 待驗證';
+          document.getElementById('extra').textContent = `距離：${node.dist_cm ?? '--'} cm ｜ ${bleText}`;
+        } else {
+          document.getElementById('extra').textContent = ep < 40 ? '⚠️ 低電量，需補能' : '電量充足';
+        }
+      };
+      ws.onclose = () => setTimeout(connect, 1500);
+    }
+    connect();
+  </script>
+</body>
+</html>

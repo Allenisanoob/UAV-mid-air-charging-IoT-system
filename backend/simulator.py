@@ -64,6 +64,7 @@ def solve_rendezvous(
     em_now: float,
     ec_now: float,
     cfg: SimConfig,
+    map_size: float = MAP_SIZE,
 ) -> dict[str, Any]:
     """求解最佳會合點 r*，回傳可行性、會合座標、總時間與是否達全局最佳點。"""
     t_charge = cfg.charge_duration_s
@@ -81,14 +82,15 @@ def solve_rendezvous(
         t_after = dafter / cfg.mission_speed
         t_total = t_meet + t_charge + t_after
 
-        # 含等待時間的線性耗電
+        # 含等待時間的線性耗電 + 充電期間充電機懸停耗電
         em_to_meet = _energy(cfg.alpha_m, cfg.beta_m, t_meet, dm)
         ec_to_meet = _energy(cfg.alpha_c, cfg.beta_c, t_meet, dc)
+        ec_hover_chg = cfg.alpha_c * t_charge
         em_after = _energy(cfg.alpha_m, cfg.beta_m, t_after, dafter)
 
         m_arrive_ep = em_now - em_to_meet
         m_end_ep = m_arrive_ep + e_gain - em_after
-        c_end_ep = ec_now - ec_to_meet - e_transfer
+        c_end_ep = ec_now - ec_to_meet - ec_hover_chg - e_transfer
 
         return {
             "rx": round(rx, 2),
@@ -99,7 +101,8 @@ def solve_rendezvous(
             "m_end_ep": m_end_ep,
             "c_end_ep": c_end_ep,
             "em_total": em_to_meet + em_after,
-            "ec_used": ec_to_meet + e_transfer,
+            "ec_used": ec_to_meet + ec_hover_chg + e_transfer,
+            "ec_hover_chg": ec_hover_chg,
             "dm_detour": dm + dafter,
             "dc": dc,
         }
@@ -107,8 +110,8 @@ def solve_rendezvous(
     # 建構候選網格 (涵蓋三點包絡框並做細化)
     xs = [pm[0], pdest[0], pc[0]]
     ys = [pm[1], pdest[1], pc[1]]
-    min_x, max_x = max(2.0, min(xs) - 5.0), min(MAP_SIZE - 2.0, max(xs) + 5.0)
-    min_y, max_y = max(2.0, min(ys) - 5.0), min(MAP_SIZE - 2.0, max(ys) + 5.0)
+    min_x, max_x = max(2.0, min(xs) - 5.0), min(map_size - 2.0, max(xs) + 5.0)
+    min_y, max_y = max(2.0, min(ys) - 5.0), min(map_size - 2.0, max(ys) + 5.0)
 
     candidates = []
     steps = 17
@@ -139,7 +142,7 @@ def solve_rendezvous(
 
     if not charger_ok:
         # 該充電機電量不足以安全支撐本次任務，應去充電站
-        return {"feasible": False, "charger_low": True, "global_best": global_best}
+        return {"feasible": False, "charger_low": True, "global_best": global_best, "miss_reason": "CHARGER_LOW"}
 
     if ideal:
         chosen = min(ideal, key=lambda c: c["t_total"])
@@ -147,13 +150,255 @@ def solve_rendezvous(
         chosen = min(fallback, key=lambda c: c["t_total"])
     else:
         chosen = max(charger_ok, key=lambda c: c["m_arrive_ep"])
-    reached_global = _dist(chosen["rx"], chosen["ry"], global_best["rx"], global_best["ry"]) <= 8.0
+    tol = max(8.0, 0.08 * map_size)
+    reached_global = _dist(chosen["rx"], chosen["ry"], global_best["rx"], global_best["ry"]) <= tol
+    if reached_global:
+        miss_reason = "NONE"
+    elif global_best["m_arrive_ep"] < 0.0:
+        miss_reason = "ARRIVE_LOW"
+    elif global_best["m_end_ep"] < cfg.safety_ep_mission:
+        miss_reason = "END_SAFE_LOW"
+    elif global_best["c_end_ep"] < cfg.safety_ep_charger:
+        miss_reason = "CHARGER_LOW"
+    else:
+        miss_reason = "OTHER"
     return {
         "feasible": True,
         "charger_low": False,
         "chosen": chosen,
         "global_best": global_best,
         "reached_global_opt": reached_global,
+        "miss_reason": miss_reason,
+    }
+
+
+def _clamp_map(x: float, y: float, map_size: float) -> tuple[float, float]:
+    return max(2.0, min(map_size - 2.0, x)), max(2.0, min(map_size - 2.0, y))
+
+
+def solve_rendezvous_geometric(
+    pm: tuple[float, float],
+    pdest: tuple[float, float],
+    pc: tuple[float, float],
+    em_now: float,
+    ec_now: float,
+    cfg: SimConfig,
+    map_size: float = MAP_SIZE,
+) -> dict[str, Any]:
+    """幾何最佳化求解器：阿波羅尼斯圓 + 橢圓切點 (1D 黃金分割) + 提前剪枝 1D 安全邊界。"""
+    t_charge = cfg.charge_duration_s
+    e_transfer = cfg.transfer_rate * t_charge
+    e_gain = e_transfer * cfg.transfer_efficiency
+
+    def eval_point(rx: float, ry: float) -> dict[str, Any]:
+        dm = _dist(pm[0], pm[1], rx, ry)
+        dc = _dist(pc[0], pc[1], rx, ry)
+        dafter = _dist(rx, ry, pdest[0], pdest[1])
+        tm = dm / cfg.mission_speed
+        tc = dc / cfg.charger_speed
+        t_meet = max(tm, tc)
+        t_after = dafter / cfg.mission_speed
+        # 落地等充前提：任務機僅計自身飛行時間 tm 的時間耗損 (零等待耗損)
+        em_to_meet = _energy(cfg.alpha_m, cfg.beta_m, tm, dm)
+        ec_to_meet = _energy(cfg.alpha_c, cfg.beta_c, t_meet, dc)
+        ec_hover_chg = cfg.alpha_c * t_charge
+        em_after = _energy(cfg.alpha_m, cfg.beta_m, t_after, dafter)
+        m_arrive_ep = em_now - em_to_meet
+        m_end_ep = m_arrive_ep + e_gain - em_after
+        c_end_ep = ec_now - ec_to_meet - ec_hover_chg - e_transfer
+        return {
+            "rx": round(rx, 2),
+            "ry": round(ry, 2),
+            "t_total": t_meet + t_charge + t_after,
+            "t_meet": t_meet,
+            "m_arrive_ep": m_arrive_ep,
+            "m_end_ep": m_end_ep,
+            "c_end_ep": c_end_ep,
+            "em_total": em_to_meet + em_after,
+            "ec_used": ec_to_meet + ec_hover_chg + e_transfer,
+            "ec_hover_chg": ec_hover_chg,
+            "dm_detour": dm + dafter,
+            "dc": dc,
+        }
+
+    mx, my = pm
+    gx, gy = pdest
+    cx, cy = pc
+    dx, dy = gx - mx, gy - my
+    seg_len2 = dx * dx + dy * dy
+    k = cfg.charger_speed / cfg.mission_speed
+
+    # 1) 無約束全局最小時間點 P*
+    if abs(1.0 - k) < 1e-9:
+        midx, midy = 0.5 * (mx + cx), 0.5 * (my + cy)
+        nx, ny = cx - mx, cy - my
+        dm_side = (mx - midx) * nx + (my - midy) * ny
+        dg_side = (gx - midx) * nx + (gy - midy) * ny
+        if dg_side >= 0.0:
+            denom_s = dg_side - dm_side
+            s = max(0.0, min(1.0, (-dm_side / denom_s) if abs(denom_s) > 1e-9 else 0.0))
+            gx_opt, gy_opt = mx + s * dx, my + s * dy
+        else:
+            n2 = nx * nx + ny * ny
+            if n2 < 1e-9:
+                gx_opt, gy_opt = mx, my
+            else:
+                dg = dg_side / n2
+                gx_r, gy_r = gx - 2.0 * dg * nx, gy - 2.0 * dg * ny
+                denom_r = (gx_r - mx) * nx + (gy_r - my) * ny
+                s = max(0.0, min(1.0, (-dm_side / denom_r) if abs(denom_r) > 1e-9 else 0.5))
+                gx_opt, gy_opt = mx + s * (gx_r - mx), my + s * (gy_r - my)
+    else:
+        denom = 1.0 - k * k
+        ox = (cx - k * k * mx) / denom
+        oy = (cy - k * k * my) / denom
+        r_apo = k * _dist(mx, my, cx, cy) / abs(denom)
+        found_case1 = False
+        if r_apo < 1e-9:
+            gx_opt, gy_opt = ox, oy
+            found_case1 = True
+        elif seg_len2 > 1e-12:
+            fx, fy = mx - ox, my - oy
+            b = 2.0 * (fx * dx + fy * dy)
+            c_q = fx * fx + fy * fy - r_apo * r_apo
+            disc = b * b - 4.0 * seg_len2 * c_q
+            if disc >= 0.0:
+                sd = math.sqrt(disc)
+                lo = max(0.0, (-b - sd) / (2.0 * seg_len2))
+                hi = min(1.0, (-b + sd) / (2.0 * seg_len2))
+                if lo <= hi:
+                    gx_opt, gy_opt = mx + lo * dx, my + lo * dy
+                    found_case1 = True
+        if not found_case1:
+            def obj(theta: float) -> float:
+                px = ox + r_apo * math.cos(theta)
+                py = oy + r_apo * math.sin(theta)
+                return _dist(mx, my, px, py) + _dist(gx, gy, px, py)
+
+            step = (2.0 * math.pi) / 72.0
+            best_th, best_val = 0.0, float("inf")
+            for i in range(72):
+                th = i * step
+                val = obj(th)
+                if val < best_val:
+                    best_val, best_th = val, th
+            phi_g = (math.sqrt(5.0) - 1.0) / 2.0
+            left, right = best_th - step, best_th + step
+            c_th = right - phi_g * (right - left)
+            d_th = left + phi_g * (right - left)
+            fc, fd = obj(c_th), obj(d_th)
+            for _ in range(40):
+                if fc < fd:
+                    right, d_th, fd = d_th, c_th, fc
+                    c_th = right - phi_g * (right - left)
+                    fc = obj(c_th)
+                else:
+                    left, c_th, fc = c_th, d_th, fd
+                    d_th = left + phi_g * (right - left)
+                    fd = obj(d_th)
+            th_star = 0.5 * (left + right)
+            gx_opt, gy_opt = ox + r_apo * math.cos(th_star), oy + r_apo * math.sin(th_star)
+
+    gx_opt, gy_opt = _clamp_map(gx_opt, gy_opt, map_size)
+    global_best = eval_point(gx_opt, gy_opt)
+    if (
+        global_best["m_arrive_ep"] >= 0.0
+        and global_best["m_end_ep"] >= cfg.safety_ep_mission
+        and global_best["c_end_ep"] >= cfg.safety_ep_charger
+    ):
+        return {
+            "feasible": True,
+            "charger_low": False,
+            "chosen": global_best,
+            "global_best": global_best,
+            "reached_global_opt": True,
+            "miss_reason": "NONE",
+        }
+
+    # 2) 電量受限：提前剪枝 1D 三曲線邊界採樣
+    km = cfg.alpha_m / cfg.mission_speed + cfg.beta_m
+    r_m_max = max(0.0, em_now / km)
+    two_a = (em_now + e_gain - cfg.safety_ep_mission) / km
+    d_mg = _dist(mx, my, gx, gy)
+    candidates = [global_best]
+
+    if abs(1.0 - k) >= 1e-9:
+        denom = 1.0 - k * k
+        ox = (cx - k * k * mx) / denom
+        oy = (cy - k * k * my) / denom
+        r_apo = k * _dist(mx, my, cx, cy) / abs(denom)
+        apo_pts = []
+        for i in range(72):
+            th = (2.0 * math.pi * i) / 72.0
+            ax, ay = _clamp_map(ox + r_apo * math.cos(th), oy + r_apo * math.sin(th), map_size)
+            if _dist(mx, my, ax, ay) <= r_m_max + 1e-6 and _dist(mx, my, ax, ay) + _dist(gx, gy, ax, ay) <= two_a + 1e-6:
+                apo_pts.append((ax, ay))
+        for ax, ay in apo_pts:
+            candidates.append(eval_point(ax, ay))
+
+    ideal = [
+        c for c in candidates
+        if c["m_arrive_ep"] >= 0.0 and c["m_end_ep"] >= cfg.safety_ep_mission and c["c_end_ep"] >= cfg.safety_ep_charger
+    ]
+    if not ideal and two_a >= d_mg and r_m_max > 0.5:
+        a_axis = two_a * 0.5
+        c_focus = d_mg * 0.5
+        b_axis = math.sqrt(max(0.0, a_axis * a_axis - c_focus * c_focus))
+        mid_x, mid_y = 0.5 * (mx + gx), 0.5 * (my + gy)
+        phi = math.atan2(gy - my, gx - mx)
+        cp, sp = math.cos(phi), math.sin(phi)
+        for i in range(72):
+            th = (2.0 * math.pi * i) / 72.0
+            lx, ly = a_axis * math.cos(th), b_axis * math.sin(th)
+            ex, ey = _clamp_map(mid_x + lx * cp - ly * sp, mid_y + lx * sp + ly * cp, map_size)
+            if _dist(mx, my, ex, ey) <= r_m_max + 1e-6:
+                candidates.append(eval_point(ex, ey))
+            rx, ry = _clamp_map(mx + r_m_max * math.cos(th), my + r_m_max * math.sin(th), map_size)
+            if _dist(mx, my, rx, ry) + _dist(gx, gy, rx, ry) <= two_a + 1e-6:
+                candidates.append(eval_point(rx, ry))
+        ideal = [
+            c for c in candidates
+            if c["m_arrive_ep"] >= 0.0 and c["m_end_ep"] >= cfg.safety_ep_mission and c["c_end_ep"] >= cfg.safety_ep_charger
+        ]
+
+    if not ideal:
+        candidates.append(eval_point(mx, my))
+        if r_m_max > 0.5:
+            for i in range(72):
+                th = (2.0 * math.pi * i) / 72.0
+                rx, ry = _clamp_map(mx + r_m_max * math.cos(th), my + r_m_max * math.sin(th), map_size)
+                candidates.append(eval_point(rx, ry))
+
+    fallback = [c for c in candidates if c["m_arrive_ep"] >= 0.0 and c["c_end_ep"] >= cfg.safety_ep_charger]
+    charger_ok = [c for c in candidates if c["c_end_ep"] >= cfg.safety_ep_charger]
+    if not charger_ok:
+        return {"feasible": False, "charger_low": True, "global_best": global_best, "miss_reason": "CHARGER_LOW"}
+    if ideal:
+        chosen = min(ideal, key=lambda c: c["t_total"])
+    elif fallback:
+        chosen = min(fallback, key=lambda c: c["t_total"])
+    else:
+        chosen = max(charger_ok, key=lambda c: c["m_arrive_ep"])
+
+    tol = max(8.0, 0.08 * map_size)
+    reached_global = _dist(chosen["rx"], chosen["ry"], global_best["rx"], global_best["ry"]) <= tol
+    if reached_global:
+        miss_reason = "NONE"
+    elif global_best["m_arrive_ep"] < 0.0:
+        miss_reason = "ARRIVE_LOW"
+    elif global_best["m_end_ep"] < cfg.safety_ep_mission:
+        miss_reason = "END_SAFE_LOW"
+    elif global_best["c_end_ep"] < cfg.safety_ep_charger:
+        miss_reason = "CHARGER_LOW"
+    else:
+        miss_reason = "OTHER"
+    return {
+        "feasible": True,
+        "charger_low": False,
+        "chosen": chosen,
+        "global_best": global_best,
+        "reached_global_opt": reached_global,
+        "miss_reason": miss_reason,
     }
 
 
@@ -249,13 +494,17 @@ class FleetSimulator:
             if d["role"] == "mission" and d["paired_node"] is not None
         }
 
-        charger_ids = [prefer_charger] if prefer_charger else ["C01", "C02"]
+        if not self.cfg.pure_sim_mode:
+            # 實體連線模式 (Live)：M01 只配 C01，其他虛擬任務機只配 C02，保證現場 Demo 秒速配對
+            charger_ids = ["C01"] if mission_id == "M01" else ["C02"]
+        else:
+            charger_ids = [prefer_charger] if prefer_charger else ["C01", "C02"]
         for cid in charger_ids:
             c = self.drones.get(cid)
             if not c or c["state"] != "IDLE" or c["paired_node"] is not None or cid in busy_chargers:
                 continue
 
-            res = solve_rendezvous(pm, pdest, (c["x"], c["y"]), m["ep"], c["ep"], self.cfg)
+            res = solve_rendezvous_geometric(pm, pdest, (c["x"], c["y"]), m["ep"], c["ep"], self.cfg)
             if res["feasible"]:
                 if best_plan is None or res["chosen"]["t_total"] < best_plan["chosen"]["t_total"]:
                     best_plan = res
@@ -411,10 +660,11 @@ class FleetSimulator:
                     else:
                         m["ep"] = min(m["max_ep"], m["ep"] + gain)
                     if c:
+                        hover_c = self.cfg.alpha_c * dt
                         if c_phys:
-                            c01_flight_ep += deduct
+                            c01_flight_ep += deduct + hover_c
                         else:
-                            c["ep"] = max(0.0, c["ep"] - deduct)
+                            c["ep"] = max(0.0, c["ep"] - deduct - hover_c)
                     m["charge_timer"] = m.get("charge_timer", self.cfg.charge_duration_s) - dt
                     if m["charge_timer"] <= 0:
                         if tx_id:

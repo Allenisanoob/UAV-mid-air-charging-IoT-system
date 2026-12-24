@@ -21,6 +21,9 @@ SHARED_SECRET = b"ntuee-iot-uav-charging-2026"
 DIST_LOCK_CM = 10.0
 DIST_ABORT_CM = 12.0
 
+# M01 實體充電線插拔偵測腳位 (5V VBUS 經 1kΩ+2kΩ 分壓後接入，避開螢幕 Pin 3–6)
+PLUG_DETECT_GPIO = 17  # Pin 11
+
 # 能量點數 (EP) 轉移參數：充電機每秒輸出 5 EP，任務機實收 90%，10% 記為傳輸損耗
 TRANSFER_RATE_EP_PER_SEC = 5.0
 TRANSFER_EFFICIENCY = 0.90

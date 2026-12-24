@@ -1,14 +1,12 @@
-﻿# 一鍵啟動「筆電後台 + 兩台 RPi 無 GPIO 實測 (--no-gpio + 自動 SSH 登入 + 螢幕 HUD)」
+﻿# 一鍵啟動「筆電後台 + 兩台 RPi 無 GPIO 實測 (--no-gpio + SSH 金鑰免密碼登入 + 螢幕 HUD)」
 param(
-    [string]$C01Ip       = "10.66.99.142",
-    [string]$C01User     = "pi",
-    [string]$C01Password = "pi",
+    [string]$C01Ip    = "10.149.240.142",
+    [string]$C01User  = "pi",
 
-    [string]$M01Ip       = "10.66.99.93",
-    [string]$M01User     = "pi",
-    [string]$M01Password = "pi",
+    [string]$M01Ip    = "10.149.240.93",
+    [string]$M01User  = "pi",
 
-    [string]$BrokerIp    = ""
+    [string]$BrokerIp = ""
 )
 
 $Root      = $PSScriptRoot
@@ -37,19 +35,11 @@ if ([string]::IsNullOrWhiteSpace($BrokerIp)) {
     $BrokerIp = $detected
 }
 
-# ------------------------------------------------------------------------------
-# 2. 建立各自獨立的 SSH_ASKPASS 暫存檔（支援分別設定 C01 / M01 密碼）
-# ------------------------------------------------------------------------------
-$C01AskPass = Join-Path $env:TEMP "uav_askpass_c01.cmd"
-$M01AskPass = Join-Path $env:TEMP "uav_askpass_m01.cmd"
-Set-Content -Path $C01AskPass -Value "@echo off`r`necho $C01Password" -Encoding ASCII
-Set-Content -Path $M01AskPass -Value "@echo off`r`necho $M01Password" -Encoding ASCII
-
 Write-Host "使用設定 -> Broker(筆電): $BrokerIp" -ForegroundColor Yellow
 Write-Host "           C01: $C01User@$C01Ip | M01: $M01User@$M01Ip" -ForegroundColor Yellow
 
 # ------------------------------------------------------------------------------
-# 3. 啟動筆電端：Mosquitto MQTT Broker 與 FastAPI Backend
+# 2. 啟動筆電端：Mosquitto MQTT Broker 與 FastAPI Backend
 # ------------------------------------------------------------------------------
 Write-Host "1/4 啟動 Mosquitto MQTT Broker..." -ForegroundColor Cyan
 $brokerPsCmd = @(
@@ -70,9 +60,9 @@ Start-Process powershell -ArgumentList "-NoExit", "-Command", $backendPsCmd
 Start-Sleep -Seconds 2
 
 # ------------------------------------------------------------------------------
-# 4. 透過 SSH 自動登入並啟動 C01 / M01（開啟全螢幕 HUD + --no-gpio）
+# 3. 透過 SSH 金鑰登入並啟動 C01 / M01（開啟全螢幕 HUD + --no-gpio）
 # ------------------------------------------------------------------------------
-Write-Host "3/4 透過 SSH 自動登入並啟動 C01 (--no-gpio + 螢幕 HUD)..." -ForegroundColor Cyan
+Write-Host "3/4 透過 SSH 啟動 C01 (--no-gpio + 螢幕 HUD)..." -ForegroundColor Cyan
 $c01Hud = "http://${BrokerIp}:8000/hud?node=C01"
 $c01BrowserCmd = @(
     "pkill -x chromium || pkill -x chromium-browser || true;"
@@ -88,13 +78,11 @@ $c01RemoteCmd = @(
 ) -join " && "
 $c01PsCmd = @(
     "`$Host.UI.RawUI.WindowTitle = '3. RPi C01 (--no-gpio)'"
-    "`$env:SSH_ASKPASS = '$C01AskPass'"
-    "`$env:SSH_ASKPASS_REQUIRE = 'force'"
     "ssh -t -o StrictHostKeyChecking=accept-new $C01User@$C01Ip '$c01RemoteCmd'"
 ) -join "; "
 Start-Process powershell -ArgumentList "-NoExit", "-Command", $c01PsCmd
 
-Write-Host "4/4 透過 SSH 自動登入並啟動 M01 (--no-gpio + 螢幕 HUD)..." -ForegroundColor Cyan
+Write-Host "4/4 透過 SSH 啟動 M01 (--no-gpio + 螢幕 HUD)..." -ForegroundColor Cyan
 $m01Hud = "http://${BrokerIp}:8000/hud?node=M01"
 $m01BrowserCmd = @(
     "pkill -x chromium || pkill -x chromium-browser || true;"
@@ -110,14 +98,12 @@ $m01RemoteCmd = @(
 ) -join " && "
 $m01PsCmd = @(
     "`$Host.UI.RawUI.WindowTitle = '4. RPi M01 (--no-gpio)'"
-    "`$env:SSH_ASKPASS = '$M01AskPass'"
-    "`$env:SSH_ASKPASS_REQUIRE = 'force'"
     "ssh -t -o StrictHostKeyChecking=accept-new $M01User@$M01Ip '$m01RemoteCmd'"
 ) -join "; "
 Start-Process powershell -ArgumentList "-NoExit", "-Command", $m01PsCmd
 
 # ------------------------------------------------------------------------------
-# 5. 開啟筆電端 Web Dashboard
+# 4. 開啟筆電端 Web Dashboard
 # ------------------------------------------------------------------------------
 Write-Host "正在開啟 Dashboard (http://localhost:8000)..." -ForegroundColor Green
 Start-Sleep -Seconds 1

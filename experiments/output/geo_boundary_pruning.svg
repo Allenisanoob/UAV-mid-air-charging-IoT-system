@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 700" width="1160" height="700" font-family="Segoe UI, Microsoft JhengHei, sans-serif">
+<rect width="1160" height="700" fill="#ffffff"/>
+<text x="48" y="48" font-size="24" font-weight="800" fill="#0f172a">電量受限：1D 三曲線邊界採樣（實際場景 idx=50）</text>
+<text x="48" y="75" font-size="13.5" fill="#64748b">M(135.0, 75.6) · em=20.9 EP · R_m=102.1 m ｜ G(143.0, 254.3) ｜ C(227.0, 64.1) · safety_ep=25 EP</text>
+<rect x="44" y="94" width="790" height="556" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.4"/>
+<defs><clipPath id="plot"><rect x="44" y="94" width="790" height="556" rx="12"/></clipPath></defs>
+<g clip-path="url(#plot)">
+<rect x="169.9" y="102.9" width="529.2" height="529.2" fill="none" stroke="#e2e8f0" stroke-width="1" stroke-dasharray="4,4"/>
+<ellipse cx="414.9" cy="340.8" rx="178.5" ry="79.2" transform="rotate(-87.42 414.9 340.8)" fill="#dcfce7" fill-opacity="0.22" stroke="#16a34a" stroke-width="2.2"/>
+<circle cx="407.6" cy="500.6" r="182.6" fill="#dbeafe" fill-opacity="0.20" stroke="#2563eb" stroke-width="2.2"/>
+<circle cx="677.6" cy="534.2" r="170.0" fill="#ede9fe" fill-opacity="0.18" stroke="#7c3aed" stroke-width="2" stroke-dasharray="7,4"/>
+<circle cx="335.7" cy="337.3" r="3.6" fill="#16a34a"/>
+<circle cx="335.3" cy="352.8" r="3.6" fill="#16a34a"/>
+<circle cx="335.5" cy="368.3" r="3.6" fill="#16a34a"/>
+<circle cx="336.3" cy="383.5" r="3.6" fill="#16a34a"/>
+<circle cx="337.7" cy="398.5" r="3.6" fill="#16a34a"/>
+<circle cx="339.7" cy="413.0" r="3.6" fill="#16a34a"/>
+<circle cx="342.3" cy="426.9" r="3.6" fill="#16a34a"/>
+<circle cx="345.4" cy="440.2" r="3.6" fill="#16a34a"/>
+<circle cx="349.0" cy="452.7" r="3.6" fill="#16a34a"/>
+<circle cx="353.2" cy="464.4" r="3.6" fill="#16a34a"/>
+<circle cx="357.8" cy="475.1" r="3.6" fill="#16a34a"/>
+<circle cx="362.9" cy="484.8" r="3.6" fill="#16a34a"/>
+<circle cx="368.3" cy="493.5" r="3.6" fill="#16a34a"/>
+<circle cx="374.1" cy="500.9" r="3.6" fill="#16a34a"/>
+<circle cx="380.2" cy="507.2" r="3.6" fill="#16a34a"/>
+<circle cx="386.6" cy="512.1" r="3.6" fill="#16a34a"/>
+<circle cx="393.2" cy="515.8" r="3.6" fill="#16a34a"/>
+<circle cx="399.9" cy="518.2" r="3.6" fill="#16a34a"/>
+<circle cx="406.8" cy="519.1" r="3.6" fill="#16a34a"/>
+<circle cx="413.7" cy="518.8" r="3.6" fill="#16a34a"/>
+<circle cx="420.7" cy="517.1" r="3.6" fill="#16a34a"/>
+<circle cx="427.6" cy="514.0" r="3.6" fill="#16a34a"/>
+<circle cx="434.4" cy="509.6" r="3.6" fill="#16a34a"/>
+<circle cx="441.0" cy="503.9" r="3.6" fill="#16a34a"/>
+<circle cx="447.5" cy="497.0" r="3.6" fill="#16a34a"/>
+<circle cx="453.7" cy="488.9" r="3.6" fill="#16a34a"/>
+<circle cx="459.6" cy="479.7" r="3.6" fill="#16a34a"/>
+<circle cx="465.1" cy="469.4" r="3.6" fill="#16a34a"/>
+<circle cx="470.3" cy="458.2" r="3.6" fill="#16a34a"/>
+<circle cx="475.1" cy="446.0" r="3.6" fill="#16a34a"/>
+<circle cx="479.4" cy="433.1" r="3.6" fill="#16a34a"/>
+<circle cx="483.2" cy="419.4" r="3.6" fill="#16a34a"/>
+<circle cx="486.5" cy="405.2" r="3.6" fill="#16a34a"/>
+<circle cx="489.2" cy="390.4" r="3.6" fill="#16a34a"/>
+<circle cx="491.4" cy="375.3" r="3.6" fill="#16a34a"/>
+<circle cx="493.0" cy="359.9" r="3.6" fill="#16a34a"/>
+<circle cx="494.0" cy="344.4" r="3.6" fill="#16a34a"/>
+<circle cx="484.8" cy="335.1" r="3.6" fill="#2563eb"/>
+<circle cx="470.1" cy="329.0" r="3.6" fill="#2563eb"/>
+<circle cx="454.9" cy="324.3" r="3.6" fill="#2563eb"/>
+<circle cx="439.3" cy="320.8" r="3.6" fill="#2563eb"/>
+<circle cx="423.6" cy="318.7" r="3.6" fill="#2563eb"/>
+<circle cx="407.6" cy="318.0" r="3.6" fill="#2563eb"/>
+<circle cx="391.7" cy="318.7" r="3.6" fill="#2563eb"/>
+<circle cx="375.9" cy="320.8" r="3.6" fill="#2563eb"/>
+<circle cx="360.4" cy="324.3" r="3.6" fill="#2563eb"/>
+<circle cx="345.2" cy="329.0" r="3.6" fill="#2563eb"/>
+<circle cx="407.6" cy="500.6" r="6.2" fill="#0f172a" stroke="#fff" stroke-width="1.8"/>
+<text x="363.6" y="522.6" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">M (任務機)</text>
+<circle cx="422.1" cy="181.1" r="6.2" fill="#0f172a" stroke="#fff" stroke-width="1.8"/>
+<text x="422.1" y="167.1" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">G (目標點)</text>
+<circle cx="572.1" cy="521.1" r="6.2" fill="#dc2626" stroke="#fff" stroke-width="1.8"/>
+<text x="572.1" y="543.1" text-anchor="middle" font-size="12.5" font-weight="700" fill="#dc2626">C (充電機)</text>
+<circle cx="524.1" cy="461.0" r="6.2" fill="#7c3aed" stroke="#fff" stroke-width="1.8"/>
+<text x="566.1" y="447.0" text-anchor="middle" font-size="12.5" font-weight="700" fill="#7c3aed">P* (無約束, 不可行)</text>
+<circle cx="483.2" cy="419.4" r="9.5" fill="none" stroke="#ea580c" stroke-width="3"/>
+<circle cx="483.2" cy="419.4" r="4" fill="#ea580c"/>
+<text x="471.2" y="407.4" text-anchor="end" font-size="12" font-weight="800" fill="#c2410c">幾何選中 (42.31s)</text>
+<rect x="473.5" y="413.2" width="10" height="10" fill="none" stroke="#0f172a" stroke-width="2"/>
+<text x="488.5" y="422.2" font-size="11.5" font-weight="700" fill="#334155">網格 (42.61s)</text>
+</g>
+<g transform="translate(856, 106)">
+<rect x="0" y="0" width="266" height="460" rx="12" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1.2"/>
+<text x="20" y="34" font-size="16" font-weight="800" fill="#0f172a">1D 邊界採樣圖例</text>
+<circle cx="28" cy="72" r="6" fill="#16a34a"/>
+<text x="46" y="77" font-size="13.5" font-weight="700" fill="#0f172a">安全橢圓（留 37 點）</text>
+<text x="46" y="97" font-size="11.5" fill="#64748b">只保留在可達圓內的點</text>
+<circle cx="28" cy="136" r="6" fill="#2563eb"/>
+<text x="46" y="141" font-size="13.5" font-weight="700" fill="#0f172a">可達圓（留 10 點）</text>
+<text x="46" y="161" font-size="11.5" fill="#64748b">只保留在安全橢圓內的點</text>
+<circle cx="28" cy="200" r="6" fill="#7c3aed"/>
+<text x="46" y="205" font-size="13.5" font-weight="700" fill="#0f172a">阿波羅尼斯圓（留 0 點）</text>
+<text x="46" y="225" font-size="11.5" fill="#64748b">此例無交集，完全跳過</text>
+<circle cx="28" cy="264" r="6" fill="#ea580c"/>
+<text x="46" y="269" font-size="13.5" font-weight="700" fill="#0f172a">橘圈：幾何法選中 (ideal 解)</text>
+<text x="46" y="289" font-size="11.5" fill="#64748b">(177.2, 121.0) · 42.31s</text>
+<circle cx="28" cy="328" r="6" fill="#0f172a"/>
+<text x="46" y="333" font-size="13.5" font-weight="700" fill="#0f172a">黑框：17×17 網格選中</text>
+<text x="46" y="353" font-size="11.5" fill="#64748b">(174.6, 121.7) · 42.61s</text>
+<text x="20" y="438" font-size="11" fill="#94a3b8">實測比 17×17 網格快 10.25×，且平均總時間更短！</text>
+</g>
+</svg>

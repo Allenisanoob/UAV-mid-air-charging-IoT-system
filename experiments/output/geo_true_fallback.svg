@@ -1,0 +1,120 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 700" width="1160" height="700" font-family="Segoe UI, Microsoft JhengHei, sans-serif">
+<rect width="1160" height="700" fill="#ffffff"/>
+<text x="48" y="48" font-size="24" font-weight="800" fill="#0f172a">Fallback 保底（放寬終點安全電量）：實際場景 idx=164</text>
+<text x="48" y="75" font-size="13.5" fill="#64748b">M(266.4, 146.4) · em=22.1 EP · R_m=107.7 m ｜ G(78.9, 55.8) ｜ C(40.1, 239.6) · safety_ep=25 EP</text>
+<rect x="44" y="94" width="790" height="556" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.4"/>
+<defs><clipPath id="plot"><rect x="44" y="94" width="790" height="556" rx="12"/></clipPath></defs>
+<g clip-path="url(#plot)">
+<rect x="10.4" y="55.3" width="618.6" height="618.6" fill="none" stroke="#94a3b8" stroke-width="1.3" stroke-dasharray="5,4"/>
+<text x="637.0" y="210.0" font-size="11.5" font-weight="700" fill="#64748b">場域邊界 x = 298 m</text>
+<text x="637.0" y="227.0" font-size="11" fill="#94a3b8">(超界點裁切至此)</text>
+<circle cx="-213.2" cy="52.7" r="524.6" fill="#ede9fe" fill-opacity="0.18" stroke="#7c3aed" stroke-width="2" stroke-dasharray="7,4"/>
+<circle cx="562.9" cy="372.0" r="225.1" fill="#dbeafe" fill-opacity="0.22" stroke="#2563eb" stroke-width="2.5"/>
+<circle cx="629.0" cy="372.0" r="2.7" fill="#2563eb"/>
+<circle cx="629.0" cy="352.4" r="2.7" fill="#2563eb"/>
+<circle cx="629.0" cy="332.9" r="2.7" fill="#2563eb"/>
+<circle cx="629.0" cy="313.7" r="2.7" fill="#2563eb"/>
+<circle cx="629.0" cy="295.0" r="2.7" fill="#2563eb"/>
+<circle cx="629.0" cy="276.9" r="2.7" fill="#2563eb"/>
+<circle cx="629.0" cy="259.5" r="2.7" fill="#2563eb"/>
+<circle cx="629.0" cy="242.9" r="2.7" fill="#2563eb"/>
+<circle cx="629.0" cy="227.3" r="2.7" fill="#2563eb"/>
+<circle cx="629.0" cy="212.8" r="2.7" fill="#2563eb"/>
+<circle cx="629.0" cy="199.6" r="2.7" fill="#2563eb"/>
+<circle cx="629.0" cy="187.6" r="2.7" fill="#2563eb"/>
+<circle cx="629.0" cy="177.1" r="2.7" fill="#2563eb"/>
+<circle cx="629.0" cy="168.0" r="2.7" fill="#2563eb"/>
+<circle cx="629.0" cy="160.5" r="2.7" fill="#2563eb"/>
+<circle cx="621.2" cy="154.6" r="2.7" fill="#2563eb"/>
+<circle cx="602.0" cy="150.3" r="2.7" fill="#2563eb"/>
+<circle cx="582.6" cy="147.8" r="2.7" fill="#2563eb"/>
+<circle cx="562.9" cy="146.9" r="2.7" fill="#2563eb"/>
+<circle cx="543.3" cy="147.8" r="2.7" fill="#2563eb"/>
+<circle cx="523.9" cy="150.3" r="2.7" fill="#2563eb"/>
+<circle cx="504.7" cy="154.6" r="2.7" fill="#2563eb"/>
+<circle cx="486.0" cy="160.5" r="2.7" fill="#2563eb"/>
+<circle cx="467.8" cy="168.0" r="2.7" fill="#2563eb"/>
+<circle cx="450.4" cy="177.1" r="2.7" fill="#2563eb"/>
+<circle cx="433.8" cy="187.6" r="2.7" fill="#2563eb"/>
+<circle cx="418.3" cy="199.6" r="2.7" fill="#2563eb"/>
+<circle cx="403.8" cy="212.8" r="2.7" fill="#2563eb"/>
+<circle cx="390.5" cy="227.3" r="2.7" fill="#2563eb"/>
+<circle cx="378.6" cy="242.9" r="2.7" fill="#2563eb"/>
+<circle cx="368.0" cy="259.5" r="2.7" fill="#2563eb"/>
+<circle cx="359.0" cy="276.9" r="2.7" fill="#2563eb"/>
+<circle cx="351.4" cy="295.0" r="2.7" fill="#2563eb"/>
+<circle cx="345.5" cy="313.7" r="2.7" fill="#2563eb"/>
+<circle cx="341.3" cy="332.9" r="2.7" fill="#2563eb"/>
+<circle cx="338.7" cy="352.4" r="2.7" fill="#2563eb"/>
+<circle cx="337.9" cy="372.0" r="2.7" fill="#2563eb"/>
+<circle cx="338.7" cy="391.6" r="2.7" fill="#2563eb"/>
+<circle cx="341.3" cy="411.1" r="2.7" fill="#2563eb"/>
+<circle cx="345.5" cy="430.3" r="2.7" fill="#2563eb"/>
+<circle cx="351.4" cy="449.0" r="2.7" fill="#2563eb"/>
+<circle cx="359.0" cy="467.1" r="2.7" fill="#2563eb"/>
+<circle cx="368.0" cy="484.5" r="2.7" fill="#2563eb"/>
+<circle cx="378.6" cy="501.1" r="2.7" fill="#2563eb"/>
+<circle cx="390.5" cy="516.7" r="2.7" fill="#2563eb"/>
+<circle cx="403.8" cy="531.2" r="2.7" fill="#2563eb"/>
+<circle cx="418.3" cy="544.4" r="2.7" fill="#2563eb"/>
+<circle cx="433.8" cy="556.4" r="2.7" fill="#2563eb"/>
+<circle cx="450.4" cy="566.9" r="2.7" fill="#2563eb"/>
+<circle cx="467.8" cy="576.0" r="2.7" fill="#2563eb"/>
+<circle cx="486.0" cy="583.5" r="2.7" fill="#2563eb"/>
+<circle cx="504.7" cy="589.4" r="2.7" fill="#2563eb"/>
+<circle cx="523.9" cy="593.7" r="2.7" fill="#2563eb"/>
+<circle cx="543.3" cy="596.2" r="2.7" fill="#2563eb"/>
+<circle cx="562.9" cy="597.1" r="2.7" fill="#2563eb"/>
+<circle cx="582.6" cy="596.2" r="2.7" fill="#2563eb"/>
+<circle cx="602.0" cy="593.7" r="2.7" fill="#2563eb"/>
+<circle cx="621.2" cy="589.4" r="2.7" fill="#2563eb"/>
+<circle cx="629.0" cy="583.5" r="2.7" fill="#2563eb"/>
+<circle cx="629.0" cy="576.0" r="2.7" fill="#2563eb"/>
+<circle cx="629.0" cy="566.9" r="2.7" fill="#2563eb"/>
+<circle cx="629.0" cy="556.4" r="2.7" fill="#2563eb"/>
+<circle cx="629.0" cy="544.4" r="2.7" fill="#2563eb"/>
+<circle cx="629.0" cy="531.2" r="2.7" fill="#2563eb"/>
+<circle cx="629.0" cy="516.7" r="2.7" fill="#2563eb"/>
+<circle cx="629.0" cy="501.1" r="2.7" fill="#2563eb"/>
+<circle cx="629.0" cy="484.5" r="2.7" fill="#2563eb"/>
+<circle cx="629.0" cy="467.1" r="2.7" fill="#2563eb"/>
+<circle cx="629.0" cy="449.0" r="2.7" fill="#2563eb"/>
+<circle cx="629.0" cy="430.3" r="2.7" fill="#2563eb"/>
+<circle cx="629.0" cy="411.1" r="2.7" fill="#2563eb"/>
+<circle cx="629.0" cy="391.6" r="2.7" fill="#2563eb"/>
+<line x1="562.9" y1="372.0" x2="338.7" y2="352.4" stroke="#1e3a8a" stroke-width="2.6"/>
+<line x1="338.7" y1="352.4" x2="171.1" y2="561.5" stroke="#1e3a8a" stroke-width="2.6"/>
+<line x1="90.0" y1="177.4" x2="338.7" y2="352.4" stroke="#dc2626" stroke-width="2.2" stroke-dasharray="7,5"/>
+<circle cx="562.9" cy="372.0" r="6.5" fill="#0f172a" stroke="#fff" stroke-width="2"/>
+<text x="562.9" y="396.0" text-anchor="middle" font-size="13" font-weight="800" fill="#0f172a">M (任務機)</text>
+<circle cx="171.1" cy="561.5" r="6.5" fill="#0f172a" stroke="#fff" stroke-width="2"/>
+<text x="171.1" y="585.5" text-anchor="middle" font-size="13" font-weight="800" fill="#0f172a">G (目標點)</text>
+<circle cx="90.0" cy="177.4" r="6.5" fill="#dc2626" stroke="#fff" stroke-width="2"/>
+<text x="90.0" y="163.4" text-anchor="middle" font-size="13" font-weight="800" fill="#dc2626">C (充電機)</text>
+<circle cx="338.7" cy="352.4" r="10" fill="none" stroke="#ea580c" stroke-width="3"/>
+<circle cx="338.7" cy="352.4" r="4.2" fill="#ea580c"/>
+<text x="326.7" y="374.4" text-anchor="end" font-size="12" font-weight="800" fill="#c2410c">幾何選中 (55.14s)</text>
+<rect x="351.8" y="313.3" width="11" height="11" fill="none" stroke="#0f172a" stroke-width="2.2"/>
+<text x="369.3" y="312.8" font-size="11.5" font-weight="700" fill="#334155">網格 (57.24s)</text>
+</g>
+<g transform="translate(856, 106)">
+<rect x="0" y="0" width="266" height="460" rx="12" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1.2"/>
+<text x="20" y="34" font-size="16" font-weight="800" fill="#0f172a">Fallback 保底圖例</text>
+<circle cx="28" cy="72" r="6" fill="#2563eb"/>
+<text x="46" y="77" font-size="13.5" font-weight="700" fill="#0f172a">任務機可達圓（72 點）</text>
+<text x="46" y="97" font-size="11.5" fill="#64748b">m_arrive_ep = 0（極限飛行）</text>
+<circle cx="28" cy="136" r="6" fill="#16a34a"/>
+<text x="46" y="141" font-size="13.5" font-weight="700" fill="#0f172a">終點安全橢圓</text>
+<text x="46" y="161" font-size="11.5" fill="#64748b">無交集 / 不存在（2a &lt; |MG|）</text>
+<circle cx="28" cy="200" r="6" fill="#7c3aed"/>
+<text x="46" y="205" font-size="13.5" font-weight="700" fill="#0f172a">阿波羅尼斯圓</text>
+<text x="46" y="225" font-size="11.5" fill="#64748b">t_m = t_c（圓內無交集）</text>
+<circle cx="28" cy="264" r="6" fill="#ea580c"/>
+<text x="46" y="269" font-size="13.5" font-weight="700" fill="#0f172a">橘圈：幾何法選中 (fallback)</text>
+<text x="46" y="289" font-size="11.5" fill="#64748b">m_end=18.7 EP (&lt;25) · 55.14s</text>
+<circle cx="28" cy="328" r="6" fill="#0f172a"/>
+<text x="46" y="333" font-size="13.5" font-weight="700" fill="#0f172a">黑框：17×17 網格選中</text>
+<text x="46" y="353" font-size="11.5" fill="#64748b">m_end=16.2 EP · 57.24s</text>
+<text x="20" y="438" font-size="11" fill="#94a3b8">幾何法精準貼邊，比網格省 2.11 秒！</text>
+</g>
+</svg>

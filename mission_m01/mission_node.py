@@ -24,6 +24,7 @@ from shared.protocol import (
     BLE_RESPONSE_CHAR_UUID,
     BLE_SERVICE_UUID,
     BLE_STATUS_CHAR_UUID,
+    PLUG_DETECT_GPIO,
     compute_hmac,
     topic_cmd,
     topic_event,
@@ -38,17 +39,50 @@ FLIGHT_DRAIN_PER_SEC = 1.5
 
 
 # ==============================================================================
-# 2. 任務機狀態機、BLE GATT Client 與 MQTT 通訊
+# 2. 實體充電線插拔偵測器 (5V VBUS 經 1kΩ+2kΩ 分壓接入 GPIO 17)
+# ==============================================================================
+class PowerSensorAdapter:
+    """偵測 C01 充電線是否已插入 (3.3V 分壓訊號)，支援實體 GPIO 與軟體模擬。"""
+
+    def __init__(self, sim_gpio: bool = False, pin: int = PLUG_DETECT_GPIO) -> None:
+        self.sim = sim_gpio
+        self.pin = pin
+        self._sim_power_in = False
+        if not sim_gpio:
+            from gpiozero import DigitalInputDevice
+
+            # 內部下拉電阻 (pull_up=False) 確保未插線時穩定讀取 LOW，不會浮接誤觸
+            self.device = DigitalInputDevice(pin, pull_up=False, bounce_time=0.05)
+        else:
+            self.device = None
+
+    def is_power_in(self) -> bool:
+        if self.sim:
+            return self._sim_power_in
+        return bool(self.device.is_active)
+
+    def set_sim_power(self, enabled: bool) -> None:
+        self._sim_power_in = bool(enabled)
+
+    def close(self) -> None:
+        if self.device is not None:
+            self.device.close()
+
+
+# ==============================================================================
+# 3. 任務機狀態機、BLE GATT Client 與 MQTT 通訊
 # ==============================================================================
 class MissionNode:
-    def __init__(self, broker: str, port: int, sim_ble: bool) -> None:
+    def __init__(self, broker: str, port: int, sim_ble: bool, sim_gpio: bool = False) -> None:
         self.node_id = "M01"
         self.ep = 100.0
         self.max_ep = 100.0
-        self.state = "PATROL"  # PATROL | NEED_CHARGE | MEET UP | CHARGING
+        self.state = "PATROL"  # PATROL | NEED_CHARGE | MEET UP | WAIT_PLUG | CHARGING
         self.paired_node = None
         self.need_sent = False
         self.sim_ble = sim_ble
+        self.power_sensor = PowerSensorAdapter(sim_gpio=sim_gpio)
+        self.power_in = self.power_sensor.is_power_in()
         self._ble_auth_running = False
         self.paused = False
         self.drain_per_sec = FLIGHT_DRAIN_PER_SEC
@@ -111,6 +145,8 @@ class MissionNode:
             self.state = "MEET UP"
             self.paired_node = payload.get("charger", "C01")
             self._trigger_ble_auth()
+        elif cmd == "WAIT_PLUG":
+            self.state = "WAIT_PLUG"
         elif cmd == "CHARGE_SYNC":
             gain = float(payload.get("gain_ep", 0.0))
             self.ep = round(min(self.max_ep, self.ep + gain), 2)
@@ -119,6 +155,8 @@ class MissionNode:
             self.state = "PATROL"
             self.paired_node = None
             self.need_sent = False
+        elif cmd == "SIM_SET_POWER" and self.power_sensor.sim:
+            self.power_sensor.set_sim_power(bool(payload.get("power_in", False)))
         elif cmd == "SIM_SET_EP":
             self.ep = float(payload.get("ep", 25.0))
             self.need_sent = False
@@ -132,40 +170,64 @@ class MissionNode:
             self.paired_node = None
             self.need_sent = False
 
+    def _publish_power_status(self, power_in: bool) -> None:
+        """上報實體充電線插拔狀態變更 (QoS 1)。"""
+        print(f"[{self.node_id}] Physical power_in -> {power_in}")
+        self.client.publish(
+            topic_event(self.node_id),
+            json.dumps({"node_id": self.node_id, "event": "POWER_STATUS", "power_in": power_in, "ts": time.time()}),
+            qos=1,
+        )
+
     # ==========================================================================
-    # 3. 主迴圈 (1Hz 耗電模擬、需求觸發與 Telemetry 上報)
+    # 4. 主迴圈 (0.2s 插拔偵測 + 1Hz 耗電模擬、需求觸發與 Telemetry 上報)
     # ==========================================================================
     def run(self) -> None:
-        print(f"[{self.node_id}] Running loop (Ctrl+C to exit)...")
+        mode = "SIM" if self.power_sensor.sim else f"GPIO{self.power_sensor.pin}"
+        print(f"[{self.node_id}] Running loop (power_detect={mode}, Ctrl+C to exit)...")
+        last_tick = time.monotonic()
         try:
             while True:
+                # --- 即時偵測充電線插拔 (每 0.2s 檢查一次，狀態變更立即上報) ---
+                cur_power = self.power_sensor.is_power_in()
+                if cur_power != self.power_in:
+                    self.power_in = cur_power
+                    self._publish_power_status(self.power_in)
+
                 if self.paused:
-                    time.sleep(0.5)
+                    time.sleep(0.2)
                     continue
-                if self.state == "PATROL" and self.ep > 0:
-                    self.ep = round(max(0.0, self.ep - self.drain_per_sec), 2)
 
-                if self.ep < LOW_EP_THRESHOLD and not self.need_sent and self.state == "PATROL":
-                    self.state = "NEED_CHARGE"
-                    self.need_sent = True
-                    self.client.publish(
-                        topic_event(self.node_id),
-                        json.dumps({"node_id": self.node_id, "event": "NEED_CHARGE", "ep": self.ep, "ts": time.time()}),
-                        qos=1,
-                    )
+                now = time.monotonic()
+                if now - last_tick >= 1.0:
+                    last_tick = now
+                    if self.state == "PATROL" and self.ep > 0:
+                        self.ep = round(max(0.0, self.ep - self.drain_per_sec), 2)
 
-                telemetry = {
-                    "node_id": self.node_id,
-                    "ep": self.ep,
-                    "state": self.state,
-                    "paired_node": self.paired_node,
-                    "ts": time.time(),
-                }
-                self.client.publish(topic_telemetry(self.node_id), json.dumps(telemetry), qos=0)
-                time.sleep(1.0)
+                    if self.ep < LOW_EP_THRESHOLD and not self.need_sent and self.state == "PATROL":
+                        self.state = "NEED_CHARGE"
+                        self.need_sent = True
+                        self.client.publish(
+                            topic_event(self.node_id),
+                            json.dumps({"node_id": self.node_id, "event": "NEED_CHARGE", "ep": self.ep, "ts": time.time()}),
+                            qos=1,
+                        )
+
+                    telemetry = {
+                        "node_id": self.node_id,
+                        "ep": self.ep,
+                        "state": self.state,
+                        "paired_node": self.paired_node,
+                        "power_in": self.power_in,
+                        "ts": time.time(),
+                    }
+                    self.client.publish(topic_telemetry(self.node_id), json.dumps(telemetry), qos=0)
+
+                time.sleep(0.2)
         except KeyboardInterrupt:
             print("\nShutting down M01...")
         finally:
+            self.power_sensor.close()
             self.client.loop_stop()
             self.client.disconnect()
 
@@ -174,7 +236,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--broker", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=1883)
-    parser.add_argument("--sim", action="store_true", help="Pure software simulation (no BLE)")
-    parser.add_argument("--no-gpio", action="store_true", help="Use real BLE & MQTT (kept for CLI compatibility)")
+    parser.add_argument("--sim", action="store_true", help="Pure software simulation (no BLE & no GPIO)")
+    parser.add_argument("--no-gpio", action="store_true", help="Use real BLE & MQTT without GPIO plug-in detection")
     args = parser.parse_args()
-    MissionNode(args.broker, args.port, sim_ble=args.sim).run()
+    sim_gpio = args.sim or args.no_gpio
+    MissionNode(args.broker, args.port, sim_ble=args.sim, sim_gpio=sim_gpio).run()

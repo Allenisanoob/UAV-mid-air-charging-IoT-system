@@ -16,7 +16,7 @@ import uuid
 from contextlib import asynccontextmanager
 from dataclasses import asdict
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 import paho.mqtt.client as mqtt
@@ -32,8 +32,11 @@ from simulator import FleetSimulator, run_benchmark
 MQTT_BROKER = os.getenv("MQTT_BROKER", "127.0.0.1")
 MQTT_PORT = int(os.getenv("MQTT_PORT", "1883"))
 STATIC_DIR = os.path.join(os.path.dirname(__file__), "static")
+EXPERIMENTS_OUT_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "experiments", "output"))
 
 sim = FleetSimulator()
+if os.getenv("PURE_SIM_MODE", "1").lower() in ("0", "false", "no"):
+    sim.cfg.pure_sim_mode = False
 
 state_store = {
     "nodes": {
@@ -157,9 +160,24 @@ def on_mqtt_message(client, userdata, msg) -> None:
             vnode = payload.get("verified_node", "M01")
             push_event_log(f"BLE 挑戰-回應身分驗證通過 ({vnode})")
 
+        elif ev == "POWER_STATUS":
+            power_in = bool(payload.get("power_in", False))
+            if "M01" in state_store["nodes"]:
+                state_store["nodes"]["M01"]["power_in"] = power_in
+            client.publish(topic_cmd("C01"), json.dumps({"cmd": "POWER_STATUS", "power_in": power_in}), qos=1)
+            push_event_log(
+                f"{nid} 偵測到實體充電線{'插入 (5V VBUS ON)' if power_in else '拔除 (5V VBUS OFF)'}"
+            )
+
+        elif ev == "WAIT_PLUG":
+            push_event_log(
+                f"近接驗證通過 (距離 {payload.get('dist_cm')} cm)，SG90 已鎖定 — 等待插上實體充電線..."
+            )
+            client.publish(topic_cmd(payload.get("target", "M01")), json.dumps({"cmd": "WAIT_PLUG"}), qos=1)
+
         elif ev == "CHARGE_START" and tx_id:
             db.start_transaction(tx_id, "C01", payload.get("target", "M01"))
-            push_event_log(f"近接驗證通過 (距離 {payload.get('dist_cm')} cm)，開始轉移 EP [{tx_id}]")
+            push_event_log(f"實體通電確認 (距離 {payload.get('dist_cm')} cm)，開始轉移 EP [{tx_id}]")
 
         elif ev == "CHARGE_TICK" and tx_id:
             db.record_tick(tx_id, payload["deduct_ep"], payload["gain_ep"], payload["loss_ep"])
@@ -265,10 +283,12 @@ async def sim_loop() -> None:
                         mqtt_client.publish(topic_cmd("M01"), json.dumps({"cmd": "ASSIGN_MEET", "charger": chosen_charger}), qos=1)
                         push_event_log(f"M01 排程成功 -> 配對 {chosen_charger} 會合 ({plan['rx']}, {plan['ry']})")
             else:
-                # 純模擬模式：直接同步模擬器裡的 C01/M01 給趨勢圖與卡片
+                # 純模擬模式：直接同步模擬器裡的 C01/M01 給趨勢圖、卡片與 HUD
                 state_store["nodes"]["C01"] = {
                     "node_id": "C01", "ep": round(sim.drones["C01"]["ep"], 1),
-                    "dist_cm": "--", "state": sim.drones["C01"]["state"], "ts": time.time(),
+                    "dist_cm": "--", "state": sim.drones["C01"]["state"],
+                    "paired_node": sim.drones["C01"]["paired_node"],
+                    "station_id": sim.drones["C01"]["station_id"], "ts": time.time(),
                 }
                 state_store["nodes"]["M01"] = {
                     "node_id": "M01", "ep": round(sim.drones["M01"]["ep"], 1),
@@ -331,8 +351,20 @@ def index():
 
 
 @app.get("/hud")
-def hud():
-    return FileResponse(os.path.join(STATIC_DIR, "hud.html"), headers={"Cache-Control": "no-store"})
+def hud(node: str = "C01"):
+    with open(os.path.join(STATIC_DIR, "hud.html"), "r", encoding="utf-8") as f:
+        html = f.read()
+    if node.upper() != "C01":
+        html = html.replace("/static/icon-c01.svg", "/static/icon-m01.svg")
+    return HTMLResponse(html, headers={"Cache-Control": "no-store"})
+
+
+@app.get("/experiments/charts.html")
+def experiments_charts():
+    path = os.path.join(EXPERIMENTS_OUT_DIR, "charts.html")
+    if not os.path.isfile(path):
+        return HTMLResponse("<h3>尚未生成定量實驗圖表，請先執行 experiments/run_experiments.py</h3>", status_code=404)
+    return FileResponse(path, headers={"Cache-Control": "no-store"})
 
 
 @app.get("/api/sim/config")
@@ -411,6 +443,17 @@ def sim_drain():
 def sim_dist(dist_cm: float):
     mqtt_client.publish(topic_cmd("C01"), json.dumps({"cmd": "SIM_SET_DIST", "dist_cm": dist_cm}), qos=1)
     push_event_log(f"模擬距離設定為 {dist_cm} cm")
+    schedule_broadcast()
+    return {"ok": True}
+
+
+@app.post("/api/sim/power/{enabled}")
+def sim_power(enabled: int):
+    """除錯與無 GPIO 測試用：模擬 M01 偵測到充電線插入 (1) / 拔除 (0)。"""
+    val = bool(enabled)
+    mqtt_client.publish(topic_cmd("M01"), json.dumps({"cmd": "SIM_SET_POWER", "power_in": val}), qos=1)
+    mqtt_client.publish(topic_cmd("C01"), json.dumps({"cmd": "POWER_STATUS", "power_in": val}), qos=1)
+    push_event_log(f"模擬充電線狀態：{'插入 (5V ON)' if val else '拔除 (5V OFF)'}")
     schedule_broadcast()
     return {"ok": True}
 

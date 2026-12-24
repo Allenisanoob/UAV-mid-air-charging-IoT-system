@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>UAV Mid-Air Charging Dashboard</title>
+  <link rel="icon" type="image/svg+xml" href="/static/icon-dashboard.svg" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
   <style>
     * { box-sizing: border-box; }
@@ -22,8 +23,6 @@
     button:hover { background: #1d4ed8; }
     .btn-danger { background: #dc2626; }
     .btn-danger:hover { background: #b91c1c; }
-    .btn-emerald { background: #059669; }
-    .btn-emerald:hover { background: #047857; }
     .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 16px; margin-bottom: 16px; }
     .card { background: #1e293b; border-radius: 10px; padding: 15px; border: 1px solid #334155; }
     .ep { font-size: 1.9rem; font-weight: 700; color: #38bdf8; }
@@ -58,7 +57,8 @@
     <h1>無人機空中充電系統 — 中控調度與定量分析儀表板</h1>
     <div class="nav-tabs">
       <button id="tab-live" class="nav-tab active" onclick="switchPage('live')">即時監控與模擬</button>
-      <button id="tab-analysis" class="nav-tab" onclick="switchPage('analysis')">參數設定與定量分析</button>
+      <button id="tab-analysis" class="nav-tab" onclick="switchPage('analysis')">參數設定</button>
+      <button id="tab-report" class="nav-tab" onclick="switchPage('report')">定量實驗分析</button>
     </div>
   </div>
 
@@ -146,50 +146,50 @@
     </div>
   </div>
 
-  <!-- ==================== PAGE 2: 參數設定與定量分析 ==================== -->
+  <!-- ==================== PAGE 2: 參數設定 ==================== -->
   <div id="page-analysis" class="page">
-    <div class="grid-2">
-      <div class="card">
-        <h3>排程與物理參數設定</h3>
-        <div class="param-grid">
-          <label>任務機安全電量 (EP)<input id="p-m-safe" type="number" step="1" value="25" /></label>
-          <label>充電機安全電量 (EP)<input id="p-c-safe" type="number" step="5" value="120" /></label>
-          <label>任務機速度 v_m (m/s)<input id="p-vm" type="number" step="0.5" value="8" /></label>
-          <label>充電機速度 v_c (m/s)<input id="p-vc" type="number" step="0.5" value="5" /></label>
-          <label>M 時間耗電 α_m (EP/s)<input id="p-am" type="number" step="0.1" value="0.2" /></label>
-          <label>M 距離耗電 β_m (EP/m)<input id="p-bm" type="number" step="0.02" value="0.18" /></label>
-          <label>C 時間耗電 α_c (EP/s)<input id="p-ac" type="number" step="0.1" value="0.3" /></label>
-          <label>C 距離耗電 β_c (EP/m)<input id="p-bc" type="number" step="0.02" value="0.25" /></label>
-          <label>固定充電時間 (s)<input id="p-tcharge" type="number" step="1" value="10" /></label>
-          <label>傳輸效率 η (0.1~1.0)<input id="p-eff" type="number" step="0.05" min="0.1" max="1" value="0.9" /></label>
-        </div>
-        <div class="param-grid" style="margin-top:12px;grid-template-columns:1fr 1fr 1fr;">
-          <label>掃描起始安全電量 (EP)<input id="b-min" type="number" step="1" min="0" value="10" /></label>
-          <label>掃描結束安全電量 (EP)<input id="b-max" type="number" step="1" min="0" value="50" /></label>
-          <label>掃描間隔 (EP)<input id="b-step" type="number" step="1" min="1" value="10" /></label>
-        </div>
-        <div style="margin-top:14px;display:flex;gap:8px;">
-          <button onclick="applyConfig()">套用參數</button>
-          <button class="btn-emerald" onclick="runBenchmark()">執行多參數定量對比</button>
-        </div>
-        <div id="bench-summary" style="margin-top:14px;font-size:0.86rem;color:#cbd5e1;line-height:1.6;"></div>
+    <div class="card" style="max-width:760px;">
+      <h3>排程與物理參數設定</h3>
+      <div class="param-grid">
+        <label>任務機安全電量 (EP)<input id="p-m-safe" type="number" step="1" value="25" /></label>
+        <label>充電機安全電量 (EP)<input id="p-c-safe" type="number" step="5" value="120" /></label>
+        <label>任務機速度 v_m (m/s)<input id="p-vm" type="number" step="0.5" value="8" /></label>
+        <label>充電機速度 v_c (m/s)<input id="p-vc" type="number" step="0.5" value="5" /></label>
+        <label>M 時間耗電 α_m (EP/s)<input id="p-am" type="number" step="0.1" value="0.2" /></label>
+        <label>M 距離耗電 β_m (EP/m)<input id="p-bm" type="number" step="0.02" value="0.18" /></label>
+        <label>C 時間耗電 α_c (EP/s)<input id="p-ac" type="number" step="0.1" value="0.3" /></label>
+        <label>C 距離耗電 β_c (EP/m)<input id="p-bc" type="number" step="0.02" value="0.25" /></label>
+        <label>固定充電時間 (s)<input id="p-tcharge" type="number" step="1" value="10" /></label>
+        <label>傳輸效率 η (0.1~1.0)<input id="p-eff" type="number" step="0.05" min="0.1" max="1" value="0.9" /></label>
       </div>
-
-      <div class="card">
-        <h3>不同安全電量下的時間延長率與最佳會合可達率</h3>
-        <canvas id="bench-chart" height="240"></canvas>
+      <div style="margin-top:14px;display:flex;gap:8px;">
+        <button onclick="applyConfig()">套用參數</button>
       </div>
     </div>
+  </div>
+
+  <!-- ==================== PAGE 3: 定量實驗分析 ==================== -->
+  <div id="page-report" class="page">
+    <div class="toolbar">
+      <button onclick="const f = document.getElementById('report-frame'); f.src = '/experiments/charts.html?t=' + Date.now();">重新載入圖表</button>
+      <button onclick="window.open('/experiments/charts.html', '_blank')">在新分頁開啟</button>
+    </div>
+    <iframe id="report-frame" data-src="/experiments/charts.html" title="定量實驗分析圖表" style="width:100%;height:calc(100vh - 140px);border:1px solid #334155;border-radius:10px;background:#f1f5f9;"></iframe>
   </div>
 
   <script>
     function switchPage(page) {
       document.getElementById('page-live').classList.toggle('active', page === 'live');
       document.getElementById('page-analysis').classList.toggle('active', page === 'analysis');
+      document.getElementById('page-report').classList.toggle('active', page === 'report');
       document.getElementById('tab-live').classList.toggle('active', page === 'live');
       document.getElementById('tab-analysis').classList.toggle('active', page === 'analysis');
-      if (page === 'analysis') benchChart.resize();
+      document.getElementById('tab-report').classList.toggle('active', page === 'report');
       if (page === 'live') epChart.resize();
+      if (page === 'report') {
+        const frame = document.getElementById('report-frame');
+        if (!frame.getAttribute('src')) frame.src = frame.dataset.src;
+      }
     }
 
     // --- 1. Chart.js 初始化 ---
@@ -216,26 +216,6 @@
           legend: { labels: { color: '#e2e8f0' } },
           tooltip: { mode: 'index', intersect: false }
         }
-      }
-    });
-
-    const benchCtx = document.getElementById('bench-chart').getContext('2d');
-    const benchChart = new Chart(benchCtx, {
-      type: 'bar',
-      data: {
-        labels: [],
-        datasets: [
-          { label: '平均任務時間延長率 (%)', data: [], backgroundColor: '#38bdf8' },
-          { label: '飛到全局最佳會合點機率 (%)', data: [], backgroundColor: '#22c55e' }
-        ]
-      },
-      options: {
-        interaction: { mode: 'index', intersect: false },
-        scales: {
-          x: { ticks: { color: '#94a3b8' } },
-          y: { beginAtZero: true, ticks: { color: '#cbd5e1' } }
-        },
-        plugins: { legend: { labels: { color: '#e2e8f0' } } }
       }
     });
 
@@ -352,27 +332,6 @@
       await fetch('/api/sim/config', {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
       });
-    }
-
-    async function runBenchmark() {
-      const ep_min = Number(document.getElementById('b-min').value);
-      const ep_max = Number(document.getElementById('b-max').value);
-      const ep_step = Number(document.getElementById('b-step').value);
-      const res = await fetch('/api/benchmark', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ep_min, ep_max, ep_step }),
-      });
-      const data = await res.json();
-      const rows = data.results || [];
-      benchChart.data.labels = rows.map(r => `安全電量 ${r.safety_ep} EP`);
-      benchChart.data.datasets[0].data = rows.map(r => r.avg_time_ext_pct);
-      benchChart.data.datasets[1].data = rows.map(r => r.global_opt_reach_pct);
-      benchChart.update();
-
-      document.getElementById('bench-summary').innerHTML =
-        '<strong>距離耗電 / 直線距離 (含充電機赴會距離耗電)：</strong><br>' +
-        rows.map(r => `• ${r.safety_ep} EP → <code>${r.ep_per_meter} EP/m</code> (觸發充電 ${r.charge_trigger_pct}%)`).join('<br>');
     }
 
     let isPaused = false;
@@ -530,7 +489,6 @@
       ws.onclose = () => setTimeout(connectWs, 1500);
     }
     connectWs();
-    runBenchmark();
   </script>
 </body>
 </html>

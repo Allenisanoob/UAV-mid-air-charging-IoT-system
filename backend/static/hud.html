@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>UAV Node Onboard HUD</title>
+  <link id="favicon" rel="icon" type="image/svg+xml" href="/static/icon-c01.svg" />
   <style>
     * { box-sizing: border-box; }
     body {
@@ -59,6 +60,20 @@
     .extra-info { font-size: 1.2rem; color: #94a3b8; }
     .bar-bg { width: 100%; height: 18px; background: #1e293b; border-radius: 999px; overflow: hidden; }
     .bar-fill { height: 100%; width: 0%; background: #38bdf8; transition: width 0.4s ease, background 0.3s ease; }
+
+    @media (max-width: 560px), (max-height: 360px) {
+      body { padding: 12px 14px; }
+      .role-title { font-size: 1.05rem; }
+      .role-id { font-size: 1.25rem; }
+      .switcher a { padding: 4px 8px; font-size: 0.78rem; }
+      .state-badge { font-size: 1.8rem; padding: 8px 22px; margin-bottom: 12px; border-radius: 10px; }
+      .paired-box { font-size: 1.0rem; padding: 6px 14px; border-radius: 8px; }
+      .footer { padding: 10px 14px; border-radius: 10px; }
+      .ep-row { margin-bottom: 6px; font-size: 0.9rem; }
+      .ep-val { font-size: 1.6rem; }
+      .extra-info { font-size: 0.85rem; }
+      .bar-bg { height: 12px; }
+    }
   </style>
 </head>
 <body>
@@ -94,6 +109,8 @@
     const isCharger = nodeId === 'C01';
     const maxEp = isCharger ? 500 : 100;
 
+    document.title = `${nodeId} Onboard HUD`;
+    document.getElementById('favicon').href = isCharger ? '/static/icon-c01.svg' : '/static/icon-m01.svg';
     document.getElementById('node-id').textContent = nodeId;
     document.getElementById('node-role').textContent = isCharger ? ' — 空中充電機 (Charger)' : ' — 巡檢任務機 (Mission)';
     document.getElementById(isCharger ? 'btn-c01' : 'btn-m01').classList.add('active');
@@ -101,9 +118,12 @@
     const stateColors = {
       'CHARGING': '#15803d',
       'ABORTED': '#b91c1c',
+      'WAIT_PLUG': '#7c3aed',
       'MEET UP': '#d97706',
       'NEED_CHARGE': '#ca8a04',
       'PATROL': '#1d4ed8',
+      'TO_STATION': '#0891b2',
+      'AT_STATION': '#ca8a04',
       'IDLE': '#334155'
     };
 
@@ -127,11 +147,29 @@
         bar.style.width = `${pct}%`;
         bar.style.background = (!isCharger && ep < 40) ? '#ef4444' : (st === 'CHARGING' ? '#22c55e' : '#38bdf8');
 
+        const pureSim = !!(data.fleet && data.fleet.config && data.fleet.config.pure_sim_mode);
         if (isCharger) {
-          const bleText = node.ble_verified ? 'BLE 已驗證' : 'BLE 待驗證';
-          document.getElementById('extra').textContent = `距離：${node.dist_cm ?? '--'} cm ｜ ${bleText}`;
+          if (node.station_id) {
+            document.getElementById('extra').textContent = `前往/位於充電站：${node.station_id}`;
+          } else if (pureSim) {
+            document.getElementById('extra').textContent = '純模擬模式 (免近接認證)';
+          } else if (st === 'WAIT_PLUG') {
+            document.getElementById('extra').textContent = '🔌 SG90 已鎖定，請插上充電線';
+          } else {
+            const bleText = node.ble_verified ? 'BLE 已驗證' : 'BLE 待驗證';
+            const pwrText = node.power_in ? '⚡ 已通電' : '未通電';
+            document.getElementById('extra').textContent = `距離：${node.dist_cm ?? '--'} cm ｜ ${bleText} ｜ ${pwrText}`;
+          }
         } else {
-          document.getElementById('extra').textContent = ep < 40 ? '⚠️ 低電量，需補能' : '電量充足';
+          if (st === 'WAIT_PLUG') {
+            document.getElementById('extra').textContent = '🔌 請將充電線插入電池座 (5V)';
+          } else if (!pureSim && st === 'CHARGING' && node.power_in) {
+            document.getElementById('extra').textContent = '⚡ 實體通電充電中';
+          } else if (!pureSim && node.power_in) {
+            document.getElementById('extra').textContent = '⚡ 偵測到 5V 輸入';
+          } else {
+            document.getElementById('extra').textContent = ep < 40 ? '⚠️ 低電量，需補能' : '電量充足';
+          }
         }
       };
       ws.onclose = () => setTimeout(connect, 1500);

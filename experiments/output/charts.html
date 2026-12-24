@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <title>UAV Mid-Air Charging — 定量實驗圖表 (簡報/論文匯出用)</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <style>
+    body { font-family: "Segoe UI", system-ui, sans-serif; background: #f1f5f9; color: #0f172a; margin: 0; padding: 24px; }
+    h1 { margin: 0 0 8px 0; font-size: 1.5rem; }
+    p.sub { margin: 0 0 20px 0; color: #475569; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(520px, 1fr)); gap: 20px; }
+    .card { background: #ffffff; border: 1px solid #cbd5e1; border-radius: 10px; padding: 18px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); }
+    .card h3 { margin: 0 0 10px 0; font-size: 1.05rem; }
+    button { margin-top: 10px; background: #2563eb; color: #fff; border: none; padding: 7px 14px; border-radius: 6px; cursor: pointer; font-size: 0.85rem; }
+    button:hover { background: #1d4ed8; }
+  </style>
+</head>
+<body>
+  <h1>無人機空中充電系統 — 多策略對照與參數敏感度定量實驗 (300m×300m, 單一基地, N=200)</h1>
+  <p class="sub">場域：300m × 300m ｜ 固定基地：S1(20, 20) ｜ 地面換電：20.0s (換滿 100.0 EP) ｜ 前提：任務機抵達會合點後可落地等充（零等待耗損）</p>
+  <div class="grid">
+    <div class="card">
+      <h3>實驗 1：五種補能策略平均任務總時間 (s) 與成功率 (%)</h3>
+      <canvas id="c1" height="190"></canvas>
+      <button onclick="saveChart(ch1, 'exp1_strategy_comparison.png')">下載高解析 PNG</button>
+    </div>
+    <div class="card">
+      <h3>實驗 2：安全電量門檻敏感度 (時間延長率 vs. 全局最佳點可達率)</h3>
+      <canvas id="c2" height="190"></canvas>
+      <button onclick="saveChart(ch2, 'exp2_safety_ep_sensitivity.png')">下載高解析 PNG</button>
+    </div>
+    <div class="card">
+      <h3>實驗 2B：全局最佳會合點可達率與損失來源拆解 (%)</h3>
+      <canvas id="c2b" height="190"></canvas>
+      <button onclick="saveChart(ch2b, 'exp2b_global_opt_loss_breakdown.png')">下載高解析 PNG</button>
+    </div>
+    <div class="card">
+      <h3>實驗 2C：安全電量門檻對平均任務耗能之影響 (EP)</h3>
+      <canvas id="c2c" height="190"></canvas>
+      <button onclick="saveChart(ch2c, 'exp2c_avg_mission_energy.png')">下載高解析 PNG</button>
+    </div>
+    <div class="card">
+      <h3>實驗 3：速度比敏感度 (固定任務機 <i>v</i><sub>m</sub> = 8.0 m/s，變動充電機 <i>v</i><sub>c</sub>)</h3>
+      <canvas id="c3" height="190"></canvas>
+      <button onclick="saveChart(ch3, 'exp3_speed_ratio_sensitivity.png')">下載高解析 PNG</button>
+    </div>
+    <div class="card">
+      <h3>實驗 4：平均任務總時間對比</h3>
+      <canvas id="c4" height="190"></canvas>
+      <button onclick="saveChart(ch4, 'exp4_charge_duration_crossover.png')">下載高解析 PNG</button>
+    </div>
+    <div class="card">
+      <h3>實驗 5A：充電站能量端對端流向拆解 — 三策略對比 (300m×300m)</h3>
+      <canvas id="c5a" height="190"></canvas>
+      <button onclick="saveChart(ch5a, 'exp5a_energy_chain_strategies.png')">下載高解析 PNG</button>
+    </div>
+    <div class="card">
+      <h3>實驗 5B：充電站能量端對端流向拆解 — 場域尺寸變化 (Optimal)</h3>
+      <canvas id="c5b" height="190"></canvas>
+      <button onclick="saveChart(ch5b, 'exp5b_energy_chain_map_size.png')">下載高解析 PNG</button>
+    </div>
+  </div>
+
+  <script>
+    const exp1 = [{"strategy": "RTB_Station (無空中充電返航)", "cases": 105, "avg_total_time_s": 69.46, "avg_time_ext_pct": 585.98, "time_saved_vs_rtb_pct": 0.0, "dist_ep_per_direct_m": 0.4759, "avg_charger_dist_m": 0.0, "success_rate_pct": 36.2}, {"strategy": "Hover_Wait (原地落地等充)", "cases": 105, "avg_total_time_s": 55.98, "avg_time_ext_pct": 351.76, "time_saved_vs_rtb_pct": 19.41, "dist_ep_per_direct_m": 0.4077, "avg_charger_dist_m": 136.35, "success_rate_pct": 100.0}, {"strategy": "Midpoint (幾何中點會合)", "cases": 105, "avg_total_time_s": 39.83, "avg_time_ext_pct": 241.14, "time_saved_vs_rtb_pct": 42.66, "dist_ep_per_direct_m": 0.3484, "avg_charger_dist_m": 70.44, "success_rate_pct": 100.0}, {"strategy": "Optimal_Grid (17×17 網格)", "cases": 105, "avg_total_time_s": 35.69, "avg_time_ext_pct": 218.28, "time_saved_vs_rtb_pct": 48.62, "dist_ep_per_direct_m": 0.3336, "avg_charger_dist_m": 65.67, "success_rate_pct": 100.0}, {"strategy": "Optimal_Geometric (阿波羅尼斯幾何解)", "cases": 105, "avg_total_time_s": 35.48, "avg_time_ext_pct": 216.14, "time_saved_vs_rtb_pct": 48.92, "dist_ep_per_direct_m": 0.3363, "avg_charger_dist_m": 66.68, "success_rate_pct": 100.0}];
+    const exp2 = [{"safety_ep": 0, "charge_trigger_pct": 17.5, "avg_time_ext_pct": 14.08, "avg_mission_ep": 28.59, "w2w_eff_pct": 52.05, "avg_true_ep": 54.93, "avg_rtb_ep": 34.56, "dist_ep_per_direct_m": 0.208, "global_opt_reach_pct": 68.6, "miss_arrive_pct": 31.4, "miss_end_safe_pct": 0.0, "miss_other_pct": 0.0, "avg_charger_dist_m": 67.92}, {"safety_ep": 5, "charge_trigger_pct": 24.0, "avg_time_ext_pct": 19.45, "avg_mission_ep": 28.97, "w2w_eff_pct": 52.65, "avg_true_ep": 55.03, "avg_rtb_ep": 37.91, "dist_ep_per_direct_m": 0.2194, "global_opt_reach_pct": 77.1, "miss_arrive_pct": 22.9, "miss_end_safe_pct": 0.0, "miss_other_pct": 0.0, "avg_charger_dist_m": 69.64}, {"safety_ep": 10, "charge_trigger_pct": 31.0, "avg_time_ext_pct": 31.49, "avg_mission_ep": 29.73, "w2w_eff_pct": 52.82, "avg_true_ep": 56.29, "avg_rtb_ep": 41.43, "dist_ep_per_direct_m": 0.232, "global_opt_reach_pct": 80.6, "miss_arrive_pct": 19.4, "miss_end_safe_pct": 0.0, "miss_other_pct": 0.0, "avg_charger_dist_m": 67.32}, {"safety_ep": 15, "charge_trigger_pct": 37.0, "avg_time_ext_pct": 37.73, "avg_mission_ep": 30.15, "w2w_eff_pct": 52.76, "avg_true_ep": 57.14, "avg_rtb_ep": 44.7, "dist_ep_per_direct_m": 0.2414, "global_opt_reach_pct": 82.4, "miss_arrive_pct": 17.6, "miss_end_safe_pct": 0.0, "miss_other_pct": 0.0, "avg_charger_dist_m": 66.17}, {"safety_ep": 20, "charge_trigger_pct": 44.0, "avg_time_ext_pct": 92.21, "avg_mission_ep": 30.51, "w2w_eff_pct": 52.72, "avg_true_ep": 57.88, "avg_rtb_ep": 48.95, "dist_ep_per_direct_m": 0.2528, "global_opt_reach_pct": 81.8, "miss_arrive_pct": 18.2, "miss_end_safe_pct": 0.0, "miss_other_pct": 0.0, "avg_charger_dist_m": 66.73}, {"safety_ep": 25, "charge_trigger_pct": 52.5, "avg_time_ext_pct": 114.6, "avg_mission_ep": 31.61, "w2w_eff_pct": 52.14, "avg_true_ep": 60.62, "avg_rtb_ep": 54.16, "dist_ep_per_direct_m": 0.2694, "global_opt_reach_pct": 82.9, "miss_arrive_pct": 15.2, "miss_end_safe_pct": 1.9, "miss_other_pct": 0.0, "avg_charger_dist_m": 65.67}, {"safety_ep": 30, "charge_trigger_pct": 61.0, "avg_time_ext_pct": 124.24, "avg_mission_ep": 32.17, "w2w_eff_pct": 52.18, "avg_true_ep": 61.64, "avg_rtb_ep": 58.27, "dist_ep_per_direct_m": 0.2831, "global_opt_reach_pct": 84.4, "miss_arrive_pct": 13.1, "miss_end_safe_pct": 2.5, "miss_other_pct": 0.0, "avg_charger_dist_m": 65.43}, {"safety_ep": 35, "charge_trigger_pct": 67.5, "avg_time_ext_pct": 136.89, "avg_mission_ep": 32.53, "w2w_eff_pct": 51.96, "avg_true_ep": 62.6, "avg_rtb_ep": 61.72, "dist_ep_per_direct_m": 0.2944, "global_opt_reach_pct": 85.2, "miss_arrive_pct": 11.9, "miss_end_safe_pct": 3.0, "miss_other_pct": 0.0, "avg_charger_dist_m": 66.26}, {"safety_ep": 40, "charge_trigger_pct": 74.5, "avg_time_ext_pct": 148.02, "avg_mission_ep": 32.92, "w2w_eff_pct": 51.98, "avg_true_ep": 63.32, "avg_rtb_ep": 64.7, "dist_ep_per_direct_m": 0.306, "global_opt_reach_pct": 86.6, "miss_arrive_pct": 9.4, "miss_end_safe_pct": 4.0, "miss_other_pct": 0.0, "avg_charger_dist_m": 66.67}, {"safety_ep": 45, "charge_trigger_pct": 80.0, "avg_time_ext_pct": 165.42, "avg_mission_ep": 33.38, "w2w_eff_pct": 52.05, "avg_true_ep": 64.12, "avg_rtb_ep": 68.24, "dist_ep_per_direct_m": 0.318, "global_opt_reach_pct": 83.8, "miss_arrive_pct": 8.8, "miss_end_safe_pct": 7.5, "miss_other_pct": 0.0, "avg_charger_dist_m": 68.15}, {"safety_ep": 50, "charge_trigger_pct": 84.0, "avg_time_ext_pct": 180.02, "avg_mission_ep": 33.54, "w2w_eff_pct": 51.43, "avg_true_ep": 65.21, "avg_rtb_ep": 70.7, "dist_ep_per_direct_m": 0.3244, "global_opt_reach_pct": 81.5, "miss_arrive_pct": 8.3, "miss_end_safe_pct": 10.1, "miss_other_pct": 0.0, "avg_charger_dist_m": 68.3}];
+    const exp3 = [{"vc_m_per_s": 2.0, "speed_ratio_vc_vm": 0.25, "optimal_avg_time_s": 46.31, "midpoint_avg_time_s": 60.97, "hover_wait_avg_time_s": 96.89}, {"vc_m_per_s": 3.0, "speed_ratio_vc_vm": 0.375, "optimal_avg_time_s": 40.67, "midpoint_avg_time_s": 49.23, "hover_wait_avg_time_s": 74.16}, {"vc_m_per_s": 4.0, "speed_ratio_vc_vm": 0.5, "optimal_avg_time_s": 37.65, "midpoint_avg_time_s": 43.36, "hover_wait_avg_time_s": 62.8}, {"vc_m_per_s": 5.0, "speed_ratio_vc_vm": 0.625, "optimal_avg_time_s": 35.69, "midpoint_avg_time_s": 39.83, "hover_wait_avg_time_s": 55.98}, {"vc_m_per_s": 6.0, "speed_ratio_vc_vm": 0.75, "optimal_avg_time_s": 34.24, "midpoint_avg_time_s": 37.49, "hover_wait_avg_time_s": 51.44}, {"vc_m_per_s": 7.0, "speed_ratio_vc_vm": 0.875, "optimal_avg_time_s": 33.18, "midpoint_avg_time_s": 35.81, "hover_wait_avg_time_s": 48.19}, {"vc_m_per_s": 8.0, "speed_ratio_vc_vm": 1.0, "optimal_avg_time_s": 32.41, "midpoint_avg_time_s": 34.55, "hover_wait_avg_time_s": 45.75}];
+    const exp4 = [{"charge_duration_s": 5.0, "transfer_rate_ep_s": 10.0, "optimal_avg_time_s": 30.69, "rtb_avg_time_s": 69.46, "time_advantage_s": 38.77}, {"charge_duration_s": 10.0, "transfer_rate_ep_s": 5.0, "optimal_avg_time_s": 35.69, "rtb_avg_time_s": 69.46, "time_advantage_s": 33.77}, {"charge_duration_s": 20.0, "transfer_rate_ep_s": 2.5, "optimal_avg_time_s": 45.69, "rtb_avg_time_s": 69.46, "time_advantage_s": 23.77}, {"charge_duration_s": 30.0, "transfer_rate_ep_s": 1.67, "optimal_avg_time_s": 55.69, "rtb_avg_time_s": 69.46, "time_advantage_s": 13.77}, {"charge_duration_s": 40.0, "transfer_rate_ep_s": 1.25, "optimal_avg_time_s": 65.69, "rtb_avg_time_s": 69.46, "time_advantage_s": 3.77}, {"charge_duration_s": 50.0, "transfer_rate_ep_s": 1.0, "optimal_avg_time_s": 75.69, "rtb_avg_time_s": 69.46, "time_advantage_s": -6.23}];
+    const exp5a = [{"strategy": "Hover_Wait (原地等充)", "avg_jobs_per_cycle": 3.31, "avg_station_ep": 393.27, "delivered_pct": 37.87, "fly_meet_pct": 39.65, "wait_pct": 0.0, "hover_chg_pct": 2.52, "tx_loss_pct": 4.21, "rtb_station_pct": 15.74}, {"strategy": "Midpoint (幾何中點)", "avg_jobs_per_cycle": 4.6, "avg_station_ep": 403.38, "delivered_pct": 51.32, "fly_meet_pct": 24.9, "wait_pct": 0.0, "hover_chg_pct": 3.42, "tx_loss_pct": 5.7, "rtb_station_pct": 14.66}, {"strategy": "Optimal (本系統最佳會合)", "avg_jobs_per_cycle": 4.87, "avg_station_ep": 420.32, "delivered_pct": 52.14, "fly_meet_pct": 23.74, "wait_pct": 0.55, "hover_chg_pct": 3.48, "tx_loss_pct": 5.79, "rtb_station_pct": 14.3}];
+    const exp5b = [{"map_size_m": "100m×100m", "avg_jobs_per_cycle": 6.0, "avg_station_ep": 357.5, "delivered_pct": 75.52, "fly_meet_pct": 7.22, "wait_pct": 0.18, "hover_chg_pct": 5.03, "tx_loss_pct": 8.39, "rtb_station_pct": 3.65}, {"map_size_m": "200m×200m", "avg_jobs_per_cycle": 5.51, "avg_station_ep": 388.59, "delivered_pct": 63.81, "fly_meet_pct": 15.53, "wait_pct": 0.46, "hover_chg_pct": 4.25, "tx_loss_pct": 7.09, "rtb_station_pct": 8.86}, {"map_size_m": "300m×300m", "avg_jobs_per_cycle": 4.87, "avg_station_ep": 420.32, "delivered_pct": 52.14, "fly_meet_pct": 23.74, "wait_pct": 0.55, "hover_chg_pct": 3.48, "tx_loss_pct": 5.79, "rtb_station_pct": 14.3}, {"map_size_m": "400m×400m", "avg_jobs_per_cycle": 4.07, "avg_station_ep": 434.24, "delivered_pct": 42.18, "fly_meet_pct": 30.59, "wait_pct": 0.54, "hover_chg_pct": 2.81, "tx_loss_pct": 4.69, "rtb_station_pct": 19.2}];
+
+    const whiteBgPlugin = {
+      id: 'whiteBg',
+      beforeDraw: (chart) => {
+        const ctx = chart.ctx;
+        ctx.save();
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, chart.width, chart.height);
+        ctx.restore();
+      }
+    };
+
+    // 將軸標題中的 {sub} 繪製成真正的 Canvas 下標，確保匯出 PNG 同樣清晰
+    const subAxisTitlePlugin = {
+      id: 'subAxisTitle',
+      afterDraw: (chart) => {
+        const text = chart.options.plugins?.subAxisTitle?.text;
+        if (!text) return;
+        const { ctx, chartArea } = chart;
+        const tokens = [];
+        const re = /\{([^}]+)\}|([^{}]+)/g;
+        let m;
+        while ((m = re.exec(text)) !== null) {
+          if (m[1]) tokens.push({ text: m[1], sub: true });
+          else if (m[2]) tokens.push({ text: m[2], sub: false });
+        }
+        const baseFont = '600 12px "Segoe UI", system-ui, sans-serif';
+        const subFont = '600 9px "Segoe UI", system-ui, sans-serif';
+        ctx.save();
+        let totalW = 0;
+        for (const t of tokens) {
+          ctx.font = t.sub ? subFont : baseFont;
+          totalW += ctx.measureText(t.text).width;
+        }
+        let x = (chartArea.left + chartArea.right) / 2 - totalW / 2;
+        const y = chart.height - 8;
+        ctx.fillStyle = '#475569';
+        ctx.textBaseline = 'alphabetic';
+        for (const t of tokens) {
+          ctx.font = t.sub ? subFont : baseFont;
+          ctx.fillText(t.text, x, t.sub ? y + 3 : y);
+          x += ctx.measureText(t.text).width;
+        }
+        ctx.restore();
+      }
+    };
+
+    Chart.register(whiteBgPlugin, subAxisTitlePlugin);
+    Chart.defaults.devicePixelRatio = 2;
+
+    const ch1 = new Chart(document.getElementById('c1'), {
+      type: 'bar',
+      data: {
+        labels: exp1.map(r => r.strategy),
+        datasets: [
+          { label: '平均任務總時間 (s)', data: exp1.map(r => r.avg_total_time_s), backgroundColor: '#2563eb', yAxisID: 'y' },
+          { label: '任務成功率 (%)', data: exp1.map(r => r.success_rate_pct), backgroundColor: '#16a34a', yAxisID: 'y1' }
+        ]
+      },
+      options: {
+        scales: {
+          y: { position: 'left', beginAtZero: true, title: { display: true, text: '秒 (s)' } },
+          y1: { position: 'right', min: 0, max: 110, grid: { drawOnChartArea: false }, title: { display: true, text: '成功率 (%)' } }
+        }
+      }
+    });
+
+    const ch2 = new Chart(document.getElementById('c2'), {
+      type: 'line',
+      data: {
+        labels: exp2.map(r => `${r.safety_ep} EP`),
+        datasets: [
+          { label: '平均任務時間延長率 (%)', data: exp2.map(r => r.avg_time_ext_pct), borderColor: '#2563eb', backgroundColor: '#2563eb', yAxisID: 'y', tension: 0.2 },
+          { label: '全局最佳會合點可達率 (%)', data: exp2.map(r => r.global_opt_reach_pct), borderColor: '#16a34a', backgroundColor: '#16a34a', yAxisID: 'y1', tension: 0.2 }
+        ]
+      },
+      options: {
+        scales: {
+          y: { position: 'left', beginAtZero: true, title: { display: true, text: '時間延長率 (%)' } },
+          y1: { position: 'right', min: 0, max: 105, grid: { drawOnChartArea: false }, title: { display: true, text: '可達率 (%)' } }
+        }
+      }
+    });
+
+    const ch2bDatasets = [
+      { label: '達全局最佳點 (%)', data: exp2.map(r => r.global_opt_reach_pct), backgroundColor: '#16a34a' },
+      { label: '損失：飛不到最佳點 (%)', data: exp2.map(r => r.miss_arrive_pct), backgroundColor: '#dc2626' },
+      { label: '損失：終點餘電低於安全門檻 (%)', data: exp2.map(r => r.miss_end_safe_pct), backgroundColor: '#f59e0b' }
+    ];
+    if (exp2.some(r => r.miss_other_pct > 0)) {
+      ch2bDatasets.push({ label: '損失：充電機餘電不足/其他 (%)', data: exp2.map(r => r.miss_other_pct), backgroundColor: '#64748b' });
+    }
+    const ch2b = new Chart(document.getElementById('c2b'), {
+      type: 'bar',
+      data: {
+        labels: exp2.map(r => `${r.safety_ep} EP`),
+        datasets: ch2bDatasets
+      },
+      options: {
+        scales: {
+          x: { stacked: true },
+          y: { stacked: true, min: 0, max: 100, title: { display: true, text: '比例 (%)' } }
+        }
+      }
+    });
+
+    const ch2c = new Chart(document.getElementById('c2c'), {
+      type: 'line',
+      data: {
+        labels: exp2.map(r => `${r.safety_ep} EP`),
+        datasets: [
+          { label: '平均任務機耗能 (EP)', data: exp2.map(r => r.avg_mission_ep), borderColor: '#2563eb', backgroundColor: '#2563eb', tension: 0.2 },
+          { label: '真實端對端耗能 (任務機 ÷ 穩態轉換率, EP)', data: exp2.map(r => r.avg_true_ep), borderColor: '#7c3aed', backgroundColor: '#7c3aed', borderWidth: 2.5, tension: 0.2 },
+          { label: 'RTB 無空中充電返航基準 (EP)', data: exp2.map(r => r.avg_rtb_ep), borderColor: '#dc2626', borderDash: [6, 4], tension: 0.2 }
+        ]
+      },
+      options: {
+        scales: {
+          y: { beginAtZero: true, title: { display: true, text: '平均耗能 (EP)' } }
+        }
+      }
+    });
+
+    const ch3 = new Chart(document.getElementById('c3'), {
+      type: 'line',
+      data: {
+        datasets: [
+          { label: 'Optimal (本系統)', data: exp3.map(r => ({ x: r.vc_m_per_s, y: r.optimal_avg_time_s })), borderColor: '#2563eb', tension: 0.2 },
+          { label: 'Midpoint (幾何中點)', data: exp3.map(r => ({ x: r.vc_m_per_s, y: r.midpoint_avg_time_s })), borderColor: '#d97706', tension: 0.2 },
+          { label: 'Hover_Wait (原地等充)', data: exp3.map(r => ({ x: r.vc_m_per_s, y: r.hover_wait_avg_time_s })), borderColor: '#dc2626', tension: 0.2 }
+        ]
+      },
+      options: {
+        layout: { padding: { bottom: 26 } },
+        plugins: {
+          subAxisTitle: { text: '充電機速度 v{c} (m/s) ｜ 固定 v{m} = 8.0 m/s' }
+        },
+        scales: {
+          x: { type: 'linear', min: 2, max: 8, ticks: { stepSize: 1 } },
+          y: { title: { display: true, text: '平均任務總時間 (s)' } }
+        }
+      }
+    });
+
+    const ch4 = new Chart(document.getElementById('c4'), {
+      type: 'line',
+      data: {
+        labels: exp4.map(r => `空中 ${r.charge_duration_s}s (${r.transfer_rate_ep_s} EP/s)`),
+        datasets: [
+          { label: 'Optimal 空中充電總時間 (固定補 50 EP)', data: exp4.map(r => r.optimal_avg_time_s), borderColor: '#2563eb', tension: 0.2 },
+          { label: 'RTB 地面換電總時間 (換電 20.0s 滿 100 EP)', data: exp4.map(r => r.rtb_avg_time_s), borderColor: '#dc2626', borderDash: [6, 4], tension: 0 }
+        ]
+      },
+      options: {
+        layout: { padding: { bottom: 26 } },
+        plugins: {
+          subAxisTitle: { text: '空中充電時間 T{charge} (s) ｜ 地面換電 T{station} = 20.0s' }
+        },
+        scales: {
+          y: { title: { display: true, text: '平均任務總時間 (s)' } }
+        }
+      }
+    });
+
+    function makeEnergyDatasets(rows) {
+      return [
+        { label: '真正轉移至任務機 (%)', data: rows.map(r => r.delivered_pct), backgroundColor: '#16a34a' },
+        { label: '有線轉移損耗 10% (%)', data: rows.map(r => r.tx_loss_pct), backgroundColor: '#eab308' },
+        { label: '充電期間懸停耗損 (%)', data: rows.map(r => r.hover_chg_pct), backgroundColor: '#a855f7' },
+        { label: '充電機等待懸停耗損 (%)', data: rows.map(r => r.wait_pct), backgroundColor: '#06b6d4' },
+        { label: '充電機赴會移動耗損 (%)', data: rows.map(r => r.fly_meet_pct), backgroundColor: '#2563eb' },
+        { label: '充電機返站補電耗損 (%)', data: rows.map(r => r.rtb_station_pct), backgroundColor: '#dc2626' }
+      ];
+    }
+
+    const ch5a = new Chart(document.getElementById('c5a'), {
+      type: 'bar',
+      data: { labels: exp5a.map(r => r.strategy), datasets: makeEnergyDatasets(exp5a) },
+      options: {
+        scales: {
+          x: { stacked: true },
+          y: { stacked: true, min: 0, max: 100, title: { display: true, text: '佔充電站輸出總能量比例 (%)' } }
+        }
+      }
+    });
+
+    const ch5b = new Chart(document.getElementById('c5b'), {
+      type: 'bar',
+      data: { labels: exp5b.map(r => r.map_size_m), datasets: makeEnergyDatasets(exp5b) },
+      options: {
+        scales: {
+          x: { stacked: true },
+          y: { stacked: true, min: 0, max: 100, title: { display: true, text: '佔充電站輸出總能量比例 (%)' } }
+        }
+      }
+    });
+
+    function saveChart(chart, filename) {
+      const a = document.createElement('a');
+      a.href = chart.toBase64Image('image/png', 1.0);
+      a.download = filename;
+      a.click();
+    }
+  </script>
+</body>
+</html>

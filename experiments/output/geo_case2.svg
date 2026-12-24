@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 700" width="1160" height="700" font-family="Segoe UI, Microsoft JhengHei, sans-serif">
+<rect width="1160" height="700" fill="#ffffff"/>
+<text x="48" y="48" font-size="24" font-weight="800" fill="#0f172a">情況二：MG 不交圓，橢圓切阿波羅尼斯圓（實際場景 idx=100）</text>
+<text x="48" y="75" font-size="13.5" fill="#64748b">M(94, 98) · G(173, 280) · C(147, 59) ｜ v_c/v_m = 5/8 = 0.625 ｜ t_total = 40.31 s</text>
+<rect x="44" y="94" width="790" height="556" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.4"/>
+<defs><clipPath id="plot"><rect x="44" y="94" width="790" height="556" rx="12"/></clipPath></defs>
+<g clip-path="url(#plot)">
+<ellipse cx="379.0" cy="269.5" rx="188.2" ry="108.0" transform="rotate(-66.53 379.0 269.5)" fill="#dcfce7" fill-opacity="0.22" stroke="#16a34a" stroke-width="2.2" stroke-dasharray="8,5"/>
+<circle cx="454.6" cy="510.1" r="105.7" fill="#ede9fe" fill-opacity="0.30" stroke="#7c3aed" stroke-width="2.6"/>
+<line x1="317.6" y1="410.8" x2="440.4" y2="128.1" stroke="#94a3b8" stroke-width="1.8" stroke-dasharray="5,5"/>
+<line x1="317.6" y1="410.8" x2="393.2" y2="424.0" stroke="#1e3a8a" stroke-width="3"/>
+<line x1="393.2" y1="424.0" x2="440.4" y2="128.1" stroke="#1e3a8a" stroke-width="3"/>
+<line x1="401.1" y1="471.3" x2="393.2" y2="424.0" stroke="#dc2626" stroke-width="2.4" stroke-dasharray="7,5"/>
+<circle cx="393.2" cy="424.0" r="10.5" fill="none" stroke="#ea580c" stroke-width="3"/>
+<circle cx="393.2" cy="424.0" r="4.5" fill="#ea580c"/>
+<text x="405.2" y="412.0" font-size="13" font-weight="800" fill="#c2410c">切點 P* (最小 |MP|+|PG|)</text>
+<circle cx="317.6" cy="410.8" r="6.8" fill="#1e3a8a" stroke="#fff" stroke-width="2"/>
+<text x="317.6" y="434.8" text-anchor="middle" font-size="13" font-weight="800" fill="#1e3a8a">M (任務機)</text>
+<circle cx="440.4" cy="128.1" r="6.8" fill="#1e3a8a" stroke="#fff" stroke-width="2"/>
+<text x="440.4" y="152.1" text-anchor="middle" font-size="13" font-weight="800" fill="#1e3a8a">G (目標點)</text>
+<circle cx="401.1" cy="471.3" r="6.8" fill="#dc2626" stroke="#fff" stroke-width="2"/>
+<text x="401.1" y="495.3" text-anchor="middle" font-size="13" font-weight="800" fill="#dc2626">C (充電機)</text>
+</g>
+<g transform="translate(856, 106)">
+<rect x="0" y="0" width="266" height="460" rx="12" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1.2"/>
+<text x="20" y="34" font-size="16" font-weight="800" fill="#0f172a">情況二圖例（橢圓切點）</text>
+<circle cx="28" cy="72" r="6" fill="#7c3aed"/>
+<text x="46" y="77" font-size="13.5" font-weight="700" fill="#0f172a">阿波羅尼斯圓</text>
+<text x="46" y="97" font-size="11.5" fill="#64748b">t_m = t_c（圓外任務機須等待）</text>
+<circle cx="28" cy="136" r="6" fill="#16a34a"/>
+<text x="46" y="141" font-size="13.5" font-weight="700" fill="#0f172a">等時橢圓（焦點 M, G）</text>
+<text x="46" y="161" font-size="11.5" fill="#64748b">橢圓上 |MP| + |PG| 皆相同</text>
+<circle cx="28" cy="200" r="6" fill="#ea580c"/>
+<text x="46" y="205" font-size="13.5" font-weight="700" fill="#0f172a">唯一切點 P*</text>
+<text x="46" y="225" font-size="11.5" fill="#64748b">1D 黃金分割搜尋，誤差 &lt;10⁻⁶ m</text>
+<circle cx="28" cy="264" r="6" fill="#1e3a8a"/>
+<text x="46" y="269" font-size="13.5" font-weight="700" fill="#0f172a">任務機路徑 M→P*→G</text>
+<text x="46" y="289" font-size="11.5" fill="#64748b">最小化總任務時間 t_total</text>
+<circle cx="28" cy="328" r="6" fill="#dc2626"/>
+<text x="46" y="333" font-size="13.5" font-weight="700" fill="#0f172a">充電機路徑 C→P*</text>
+<text x="46" y="353" font-size="11.5" fill="#64748b">與任務機同時抵達切點 P*</text>
+<text x="20" y="438" font-size="11" fill="#94a3b8">圓周只需 1D 角度參數化，免解四次方程式！</text>
+</g>
+</svg>

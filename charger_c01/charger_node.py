@@ -46,15 +46,28 @@ class HardwareAdapter:
     def __init__(self, sim_gpio: bool = False) -> None:
         self.sim = sim_gpio
         self._sim_dist = 25.0
+        self._is_locked: bool | None = None
         if not sim_gpio:
             from gpiozero import DistanceSensor, Servo
 
             self.sensor = DistanceSensor(echo=24, trigger=23, max_distance=2.0)
             self.servo = Servo(18, min_pulse_width=0.5 / 1000, max_pulse_width=2.5 / 1000)
-            self.servo.min()
+            self._move_servo(False)
         else:
             self.sensor = None
             self.servo = None
+
+    def _move_servo(self, locked: bool) -> None:
+        """轉動 SG90 至目標角度後 detach 關閉 PWM，避免 IDLE 時持續小幅抖動。"""
+        if self._is_locked is locked:
+            return
+        self._is_locked = locked
+        if locked:
+            self.servo.mid()
+        else:
+            self.servo.min()
+        time.sleep(0.35)
+        self.servo.detach()
 
     def read_distance_cm(self) -> float:
         """讀取距離 (cm)；實體模式取 5 次中位數以濾除超音波雜訊。"""
@@ -71,24 +84,21 @@ class HardwareAdapter:
         if self.sim:
             print(f"[SIM HW] SG90 -> {'LOCKED (90 deg)' if locked else 'UNLOCKED (0 deg)'}")
             return
-        if locked:
-            self.servo.mid()
-        else:
-            self.servo.min()
+        self._move_servo(locked)
 
     def signal_abort(self) -> None:
         """異常中止：立刻解鎖 SG90。"""
         if self.sim:
             print("[SIM HW] SG90 -> UNLOCKED (ABORT)")
             return
-        self.servo.min()
+        self._move_servo(False)
 
     def reset_indicators(self) -> None:
         """重置為待機狀態：解鎖 SG90。"""
         self._sim_dist = 25.0
         if self.sim:
             return
-        self.servo.min()
+        self._move_servo(False)
 
 
 # ==============================================================================
@@ -98,11 +108,12 @@ class ChargerNode:
     def __init__(self, broker: str, port: int, sim_gpio: bool, sim_ble: bool) -> None:
         self.node_id = "C01"
         self.ep = 500.0
-        self.state = "IDLE"  # IDLE | MEET UP | CHARGING | ABORTED
+        self.state = "IDLE"  # IDLE | MEET UP | WAIT_PLUG | CHARGING | ABORTED
         self.authorized_target = None
         self.authorized_tx_id = None
         self.remaining_quota = 0.0
         self.ble_verified = False
+        self.power_in = False  # 由後台轉發 M01 GPIO 17 實體充電線插拔狀態
         self.sim_ble = sim_ble
         self.pure_sim_bypass = False  # 實體連線時嚴格要求 BLE + HC-SR04
         self.paused = False
@@ -208,6 +219,9 @@ class ChargerNode:
             self.remaining_quota = float(payload.get("max_ep", 50.0))
             if self.sim_ble:
                 self.ble_verified = True
+        elif cmd == "POWER_STATUS":
+            self.power_in = bool(payload.get("power_in", False))
+            print(f"[{self.node_id}] Updated power_in -> {self.power_in}")
         elif cmd == "STOP_CHARGE":
             self._abort("BACKEND_STOP")
         elif cmd == "CONSUME_EP":
@@ -234,6 +248,7 @@ class ChargerNode:
             self.authorized_tx_id = None
             self.remaining_quota = 0.0
             self.ble_verified = False
+            self.power_in = False
             self._ble_status = "PENDING"
             self.hw.reset_indicators()
 
@@ -252,7 +267,7 @@ class ChargerNode:
 
     def _abort(self, reason: str) -> None:
         """執行安全中止：切斷致動器、發送 ABORT 事件並清除本次授權。"""
-        if self.state == "CHARGING":
+        if self.state in ("CHARGING", "WAIT_PLUG"):
             self.hw.signal_abort()
             self._publish_event("CHARGE_ABORT", {"reason": reason})
         self.state = "ABORTED"
@@ -272,18 +287,36 @@ class ChargerNode:
                     continue
                 dist = self.hw.read_distance_cm()
 
-                # --- 等待 BLE 驗證通過且距離 <= 10cm 才啟動充電 (純模擬模式則等後台會合指令) ---
+                # --- 等待 BLE 驗證通過且距離 <= 10cm：鎖定 SG90，進入 WAIT_PLUG 或直接充電 ---
                 if self.state in ("IDLE", "MEET UP", "ABORTED"):
                     if not self.pure_sim_bypass and self.ble_verified and self.remaining_quota > 0 and dist <= DIST_LOCK_CM:
-                        self.state = "CHARGING"
                         self.hw.set_locked(True)
-                        self._publish_event("CHARGE_START", {"dist_cm": dist})
+                        if self.power_in:
+                            self.state = "CHARGING"
+                            self._publish_event("CHARGE_START", {"dist_cm": dist, "power_in": True})
+                        else:
+                            self.state = "WAIT_PLUG"
+                            print(f"[{self.node_id}] SG90 locked -> WAIT_PLUG (waiting for M01 5V VBUS)")
+                            self._publish_event("WAIT_PLUG", {"dist_cm": dist})
 
-                # --- 充電進行中：檢查安全距離與剩餘額度 ---
+                # --- 等待實體充電線插入 (5V VBUS)：插入才開始轉移 EP ---
+                elif self.state == "WAIT_PLUG":
+                    if not self.pure_sim_bypass and dist > DIST_ABORT_CM:
+                        print(f"[{self.node_id}] Distance {dist} cm > {DIST_ABORT_CM} cm while waiting plug -> ABORT!")
+                        self._abort("PROXIMITY_LOST")
+                    elif self.power_in:
+                        self.state = "CHARGING"
+                        print(f"[{self.node_id}] Physical power detected -> CHARGE_START!")
+                        self._publish_event("CHARGE_START", {"dist_cm": dist, "power_in": True})
+
+                # --- 充電進行中：檢查安全距離、實體供電與剩餘額度 ---
                 elif self.state == "CHARGING":
                     if not self.pure_sim_bypass and dist > DIST_ABORT_CM:
                         print(f"[{self.node_id}] Distance {dist} cm > {DIST_ABORT_CM} cm -> EDGE ABORT!")
                         self._abort("PROXIMITY_LOST")
+                    elif not self.pure_sim_bypass and not self.power_in:
+                        print(f"[{self.node_id}] Physical charging cable unplugged -> EDGE ABORT!")
+                        self._abort("POWER_UNPLUGGED")
                     elif self.remaining_quota <= 0 or self.ep < TRANSFER_RATE_EP_PER_SEC:
                         self.hw.set_locked(False)
                         self._publish_event("CHARGE_DONE")
@@ -315,6 +348,7 @@ class ChargerNode:
                     "state": self.state,
                     "paired_node": self.authorized_target,
                     "ble_verified": self.ble_verified,
+                    "power_in": self.power_in,
                     "ts": time.time(),
                 }
                 self.client.publish(topic_telemetry(self.node_id), json.dumps(telemetry), qos=0)

@@ -1,0 +1,4 @@
+﻿strategy,avg_jobs_per_cycle,avg_station_ep,delivered_pct,fly_meet_pct,wait_pct,hover_chg_pct,tx_loss_pct,rtb_station_pct
+Hover_Wait (原地等充),3.31,393.27,37.87,39.65,0.0,2.52,4.21,15.74
+Midpoint (幾何中點),4.6,403.38,51.32,24.9,0.0,3.42,5.7,14.66
+Optimal (本系統最佳會合),4.87,420.32,52.14,23.74,0.55,3.48,5.79,14.3
